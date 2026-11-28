@@ -369,7 +369,7 @@ h2 .serif { font-size: 1.1em; }
 .slist { list-style: none; padding: 0; margin: 30px 0 0; display: grid; gap: 14px; }
 .slist li { display: flex; gap: 14px; align-items: center; font-size: 18px; color: var(--ink-soft); }
 .slist li b { color: var(--ink); font-weight: 600; }
-.pro { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; font-style: italic; color: #fff; background: linear-gradient(92deg, var(--orange), var(--sun)); vertical-align: 2px; }
+.pro { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; font-style: normal; color: #fff; background: linear-gradient(92deg, var(--orange), var(--sun)); vertical-align: 2px; }
 .share-art { position: relative; width: min(560px, 100%); aspect-ratio: 56 / 56; margin: 0 auto; container-type: inline-size; }
 .itin, .pics { animation: bob 8s ease-in-out infinite; }
 .pics { animation-duration: 9s; animation-delay: -3s; }

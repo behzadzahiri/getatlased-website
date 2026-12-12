@@ -539,6 +539,10 @@ h2 .serif { font-size: 1.1em; }
   .plan ul { font-size: 16px; gap: 12px; }
 }
 
+/* The welcome screen's flag globe, in a round window of night sky. */
+.flagglobe { width: min(78vw, 400px); aspect-ratio: 1; margin: 44px auto 8px; border-radius: 50%; overflow: hidden; background: #03060d;
+  box-shadow: 0 30px 60px -28px rgba(8, 17, 31, .55), 0 0 0 1px rgba(8, 17, 31, .06); }
+.flagglobe video { display: block; width: 100%; height: 100%; object-fit: cover; }
 footer { position: relative; z-index: 1; background: #08111F; padding: 38px 0 50px; color: #8A99B0; font-size: 14px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; justify-content: space-between; }
 footer nav { display: flex; flex-wrap: wrap; gap: 22px; }

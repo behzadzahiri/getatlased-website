@@ -424,6 +424,7 @@
 
   // ---- Scroll-driven pieces ----
   const nav = $(".nav"), heroPhone = $("#heroPhone"), heroBadge = $("#get");
+  const pin = $("#pin"), lastBadge = $$("main a.store").pop();
   const storySteps = $$(".story-steps .step"), storyShots = $$(".story-phone .sv"), bar = $("#storyBar"), story = $(".story");
   const storyTints = $$(".story-phone .tint"), storyFloats = $$(".story-phone .floats");
   // ---- Clips in the frames: load when close, play only while on screen ----
@@ -502,6 +503,8 @@
     nav && nav.classList.toggle("solid", y > 40);
     // A page with no badge of its own (privacy, support, credits) shows the pill from the start.
     nav && nav.classList.toggle("past", heroBadge ? heroBadge.getBoundingClientRect().bottom < 64 : true);
+    // The pinned badge (phones) rests while the closing badge, or the footer under it, is on screen.
+    if (pin && lastBadge) pin.classList.toggle("rest", lastBadge.getBoundingClientRect().top < vh - 40);
     if (!reduce) {
       showVisible();
 

@@ -131,6 +131,21 @@ h1 .serif { font-size: 1.1em; letter-spacing: -0.02em; text-shadow: none; }
   .js .nav.past .btn { opacity: 1; visibility: visible; }
 }
 
+/* Phones: once the hero badge has scrolled away, the same badge waits at the bottom of the
+   screen, where a thumb reaches it, and the pill in the bar steps aside so there is one button.
+   It leaves again when the closing badge comes into view. Without JavaScript it never shows. */
+.pin { display: none; }
+@media (max-width: 760px) {
+  .js .pin { display: inline-flex; position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 49;
+    height: 54px; border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 18px 40px -12px rgba(0,0,0,.75);
+    transform: translate(-50%, calc(100% + 40px)); opacity: 0; visibility: hidden;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s, visibility .35s; }
+  .js .pin b { font-size: 23px; }
+  .js .nav.past + .pin:not(.rest) { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+  a.pin:hover { transform: translate(-50%, 0); }
+  .js .nav.has-pin.past .btn { opacity: 0; visibility: hidden; }
+}
+
 /* Phone frame */
 .phone {
   position: relative; aspect-ratio: 1320 / 2868; padding: 2.6%; border-radius: 14% / 6.6%;

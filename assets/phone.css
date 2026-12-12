@@ -102,7 +102,11 @@
 .reel-glass.reel-search { left: 79.353%; width: 15.423%; }
 .iphone .screen .reel-tab { inset: auto; left: 5.224%; top: 90.503%; width: 89.635%; height: auto; object-fit: fill; z-index: 2; }
 /* A soft edge where the list slides under the app's header. */
-.reel-list::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 17.2%; height: 2.4%; pointer-events: none; background: linear-gradient(180deg, #fff, rgba(255,255,255,0)); }
+/* The home list (1.0.11): the header scrolls away with the list, and the whole screen moves under
+   the status bar, which stays put over a soft white haze, as it does in the app. */
+.iphone .screen .reel-list .reel-view { top: 0; }
+.reel-list::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 7.2%; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.78) 45%, rgba(255,255,255,0) 100%); }
+.iphone .screen .reel-list .reel-head { z-index: 2; }
 @keyframes reel { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, var(--reel-to, -50%), 0); } }
 
 /* Scroll-driven motion, run by the browser in step with scrolling (Safari 26+, Chrome).

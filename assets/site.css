@@ -132,7 +132,7 @@ h1 .serif { font-size: 1.1em; letter-spacing: -0.02em; text-shadow: none; }
 }
 
 /* Phones: once the hero badge has scrolled away, the same badge waits at the bottom of the
-   screen, where a thumb reaches it, and the pill in the bar steps aside so there is one button.
+   screen, where a thumb reaches it. The pill in the bar stays too.
    It leaves again when the closing badge comes into view. Without JavaScript it never shows. */
 .pin { display: none; }
 @media (max-width: 760px) {
@@ -143,7 +143,6 @@ h1 .serif { font-size: 1.1em; letter-spacing: -0.02em; text-shadow: none; }
   .js .pin b { font-size: 23px; }
   .js .nav.past + .pin:not(.rest) { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
   a.pin:hover { transform: translate(-50%, 0); }
-  .js .nav.has-pin.past .btn { opacity: 0; visibility: hidden; }
 }
 
 /* Phone frame */
@@ -363,7 +362,11 @@ h2 .serif { font-size: 1.1em; }
 .wrap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; }
 .wrap-card { position: relative; width: min(360px, 76vw); margin: 0 auto; perspective: 1200px; }
 .wrap-card .tilt { transform-style: preserve-3d; will-change: transform; }
-.wrap-card img.wrapimg { width: 100%; border-radius: 28px; box-shadow: 0 60px 100px -40px rgba(0,0,0,.9); }
+/* The Year wrap plays as the app makes it. The picture under it is the video's last frame, so
+   the card looks the same before the clip arrives and for anyone who has reduced motion on. */
+.wrap-card .tilt { position: relative; }
+.wrap-card .wrapvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 28px; }
+.wrap-card img.wrapimg { width: 100%; height: auto; border-radius: 28px; box-shadow: 0 60px 100px -40px rgba(0,0,0,.9); }
 .flagfly { position: absolute; width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 12px 26px rgba(0,0,0,.45); }
 /* Each flag pops in on its own as it reaches the screen, and tucks away again when scrolled back below
    (site.js); without scripts they simply show. */
@@ -511,6 +514,31 @@ h2 .serif { font-size: 1.1em; }
 
 /* Footer */
 /* The footer sits over the last pixel of the section above it, so nothing can show as a line at the join. */
+/* Free and Pro: two cards side by side, stacked on phones. The paper carries on from the
+   privacy section above, so this one needs less room at its top. */
+.plans { padding: 0 0 137px; }
+.plans .head { text-align: center; }
+.plan-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 56px; max-width: 980px; align-items: stretch; }
+.plan { padding: 34px 34px 36px; border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px var(--line-light), 0 30px 60px -40px rgba(14,27,46,.35); }
+.plan h3 { margin: 0; font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 700; }
+.plan h3 .pro { font-size: 15px; padding: 3px 11px; vertical-align: 4px; margin-left: 4px; }
+.plan-note { margin: 8px 0 0; color: var(--ink-soft); font-size: 16px; }
+.plan ul { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; font-size: 17px; line-height: 1.4; }
+.plan li { display: flex; gap: 12px; align-items: flex-start; }
+.plan .tick { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--teal); }
+.plan-pro { background: var(--navy); color: var(--white); box-shadow: 0 30px 60px -36px rgba(6,13,26,.8); }
+.plan-pro .plan-note { color: var(--mist); }
+.plan-pro .tick { color: var(--sun); }
+.plan-foot { margin: 26px 0 0; padding-top: 20px; border-top: 1px solid var(--line-dark); color: var(--mist); font-size: 15px; }
+.plan-keep { margin-top: 28px; text-align: center; font-size: 15px; max-width: 980px; }
+@media (max-width: 760px) {
+  .plans { padding: 0 0 97px; }
+  .plan-cards { grid-template-columns: 1fr; gap: 16px; margin-top: 36px; }
+  .plan { padding: 26px 24px 28px; border-radius: 24px; }
+  .plan h3 { font-size: 25px; }
+  .plan ul { font-size: 16px; gap: 12px; }
+}
+
 footer { position: relative; z-index: 1; background: #08111F; padding: 38px 0 50px; color: #8A99B0; font-size: 14px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; justify-content: space-between; }
 footer nav { display: flex; flex-wrap: wrap; gap: 22px; }

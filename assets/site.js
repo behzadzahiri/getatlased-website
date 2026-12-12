@@ -565,7 +565,9 @@
           duoHinge.style.setProperty("--hinge", e > .9 ? (e - .9) * 10 : 0);
           if (duoLabel) duoLabel.style.opacity = 1 - clamp(p * 3);
         }
-        if (duoVid) { const open = e > 0.97; duoVid.classList.toggle("on", open); if (open && duoVid.paused) playVid(duoVid); else if (!open && !duoVid.paused) duoVid.pause(); }
+        // The moving globe shows only once the Duo is flat, and starts again from the still picture
+        // each time, so the two never disagree while the left half is still swinging.
+        if (duoVid) { const open = e > 0.999; duoVid.classList.toggle("on", open); if (open && duoVid.paused) playVid(duoVid); else if (!open && !duoVid.paused) { duoVid.pause(); try { duoVid.currentTime = 0; } catch (_) {} } }
       }
 
       // Map starts drawing when it's well in view.

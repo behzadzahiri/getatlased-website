@@ -86,7 +86,7 @@ a.store:hover { transform: translateY(-1px); }
 .slide.on { opacity: 1; animation: kenburns 9s ease-out forwards; }
 @keyframes kenburns { from { transform: scale(1.14) translate3d(0, 0, 0); } to { transform: scale(1.02) translate3d(-1.5%, -1%, 0); } }
 .hero::before { content: ""; position: absolute; inset: 0 0 -1px 0; z-index: -1;
-  background: linear-gradient(180deg, rgba(6,13,26,.6) 0%, rgba(6,13,26,.28) 30%, rgba(6,13,26,.5) 62%, var(--paper) 99%); }
+  background: linear-gradient(180deg, rgba(6,13,26,.6) 0%, rgba(6,13,26,.28) 30%, rgba(6,13,26,.5) 62%, var(--night) 99%); }
 .hero-copy { max-width: 920px; padding: 0 20px; }
 .place-chip {
   display: inline-flex; align-items: center; gap: 9px; padding: 7px 15px 7px 7px; border-radius: 999px;
@@ -114,7 +114,7 @@ h1 .serif { font-size: 1.1em; letter-spacing: -0.02em; text-shadow: none; }
    one badge, and the app itself already in view. The photo sits further back so the words read. */
 @media (max-width: 760px) {
   .hero { padding-top: 106px; }
-  .hero::before { background: linear-gradient(180deg, rgba(6,13,26,.76) 0%, rgba(6,13,26,.62) 24%, rgba(6,13,26,.66) 50%, rgba(6,13,26,.5) 68%, var(--paper) 99%); }
+  .hero::before { background: linear-gradient(180deg, rgba(6,13,26,.76) 0%, rgba(6,13,26,.62) 24%, rgba(6,13,26,.66) 50%, rgba(6,13,26,.5) 68%, var(--night) 99%); }
   .place-chip { padding: 0; gap: 8px; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
     font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: rgba(246,248,251,.84); }
   .place-chip img { width: 16px; height: 16px; }
@@ -544,6 +544,17 @@ h2 .serif { font-size: 1.1em; }
   box-shadow: 0 30px 60px -28px rgba(8, 17, 31, .55), 0 0 0 1px rgba(8, 17, 31, .06); }
 .flagglobe video { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The same globe above the closing card: no window here, its night sky melts into the dark page. */
+/* The first promise sits on the night sky, so the flag globe needs no window around it. */
+.intro-night { position: relative; z-index: 1; background: var(--night); color: var(--white); padding-bottom: 96px; }
+.intro-night .muted, .intro-night .assure { color: rgba(246,248,251,.74); }
+.intro-night .assure b { color: #fff; }
+.intro-night .assure a { color: #3DD6AC; }
+.intro-night .lockart .lk-phone { filter: drop-shadow(0 18px 26px rgba(0,0,0,.5)); }
+.intro-night .lockart .disc { background: rgba(44,199,158,.1); }
+.intro-night .lockart .d2 { background: rgba(44,199,158,.13); }
+.flagglobe-top { width: min(84vw, 430px); margin: 30px auto 0; background: none; box-shadow: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); }
+@media (max-width: 760px) { .intro-night { padding-bottom: 72px; } }
 .flagglobe-end { width: min(70vw, 360px); margin: 0 auto 36px; background: none; box-shadow: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); }
 footer { position: relative; z-index: 1; background: #08111F; padding: 38px 0 50px; color: #8A99B0; font-size: 14px; }

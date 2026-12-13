@@ -549,11 +549,18 @@ h2 .serif { font-size: 1.1em; }
 .intro-night .muted { color: rgba(246,248,251,.74); }
 .assure-sec { padding: 96px 0 30px; text-align: center; }
 .assure-sec .assure { margin-top: 0; }
+/* Words first, picture under them, like the other sections. */
+.assure-sec .lockart { order: 1; margin: 56px 0 70px; }
+@media (max-width: 760px) { .assure-sec .lockart { margin: 40px 0 50px; } }
 @media (max-width: 760px) { .assure-sec { padding: 72px 0 20px; } }
-.flagglobe-top { width: min(84vw, 430px); margin: 30px auto 0; background: none; box-shadow: none;
+.flagglobe-top { width: min(84vw, 430px); margin: 30px auto 0; box-shadow: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); }
 @media (max-width: 760px) { .intro-night { padding-bottom: 72px; } }
-.flagglobe-end { width: min(70vw, 360px); margin: 0 auto 36px; background: none; box-shadow: none;
+/* The video's own sky is darker than the page's night. Only what is brighter than the night shows,
+   so the sky around the flags is the section's colour exactly. */
+.flagglobe-top, .flagglobe-end { background: var(--night); }
+.flagglobe-top video, .flagglobe-end video { mix-blend-mode: lighten; }
+.flagglobe-end { width: min(70vw, 360px); margin: 0 auto 36px; box-shadow: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); }
 footer { position: relative; z-index: 1; background: #08111F; padding: 38px 0 50px; color: #8A99B0; font-size: 14px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; justify-content: space-between; }

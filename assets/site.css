@@ -549,6 +549,10 @@ h2 .serif { font-size: 1.1em; }
 .intro-night .muted { color: rgba(246,248,251,.74); }
 .assure-sec { padding: 96px 0 30px; text-align: center; }
 .assure-sec .assure { margin-top: 0; }
+/* "Maximum privacy" is this section's title, so it reads as one. */
+.assure-sec .assure .eyebrow { font-size: 22px; font-weight: 700; letter-spacing: .14em; margin-bottom: -8px; }
+.assure-sec .assure .eyebrow::before { width: 32px; height: 3px; }
+@media (max-width: 760px) { .assure-sec .assure .eyebrow { font-size: 18px; margin-bottom: -6px; } }
 /* Words first, picture under them, like the other sections. */
 .assure-sec .lockart { order: 1; margin: 56px 0 70px; }
 @media (max-width: 760px) { .assure-sec .lockart { margin: 40px 0 50px; } }

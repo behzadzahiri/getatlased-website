@@ -557,8 +557,9 @@ h2 .serif { font-size: 1.1em; }
 .nolist { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -8px; }
 .nolist span { padding: 7px 13px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 16px -8px rgba(14,27,46,.28); }
 /* Words first, picture under them, like the other sections. */
-.assure-sec .lockart { order: 1; margin: 56px 0 70px; }
-@media (max-width: 760px) { .assure-sec .lockart { margin: 40px 0 50px; } }
+/* The rings behind the lock reach past it by up to 0.56 of its width, so the gap above clears them. */
+.assure-sec .lockart { order: 1; margin: 96px 0 70px; }
+@media (max-width: 760px) { .assure-sec .lockart { margin: 68px 0 50px; } }
 @media (max-width: 760px) { .assure-sec { padding: 72px 0 20px; } }
 .flagglobe-top { width: min(66vw, 340px); margin: 26px auto 0; box-shadow: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); }

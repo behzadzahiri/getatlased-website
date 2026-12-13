@@ -553,7 +553,7 @@ h2 .serif { font-size: 1.1em; }
 .assure-sec .lockart { order: 1; margin: 56px 0 70px; }
 @media (max-width: 760px) { .assure-sec .lockart { margin: 40px 0 50px; } }
 @media (max-width: 760px) { .assure-sec { padding: 72px 0 20px; } }
-.flagglobe-top { width: min(84vw, 430px); margin: 30px auto 0; box-shadow: none;
+.flagglobe-top { width: min(66vw, 340px); margin: 26px auto 0; box-shadow: none;
   -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); mask-image: radial-gradient(closest-side, #000 86%, transparent 100%); }
 @media (max-width: 760px) { .intro-night { padding-bottom: 72px; } }
 /* The video's own sky is darker than the page's night. Only what is brighter than the night shows,

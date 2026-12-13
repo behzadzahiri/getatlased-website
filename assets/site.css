@@ -209,7 +209,7 @@ h1 .serif { font-size: 1.1em; letter-spacing: -0.02em; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .lockart *, .lockart.shut * { animation: none !important; transition: none !important; } }
 .assure .eyebrow { margin-bottom: -14px; }
 .assure b { color: var(--ink); font-weight: 600; }
-.assure a { color: #0E8A6E; font-weight: 600; }
+.assure a { color: #0E8A6E; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .assure a:hover { text-decoration: underline; }
 @media (max-width: 760px) { .assure { margin-top: 36px; gap: 26px; font-size: 16px; } .assure .eyebrow { margin-bottom: -10px; font-size: 12px; } .lockart { width: 120px; --k: 1; } }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
@@ -553,6 +553,12 @@ h2 .serif { font-size: 1.1em; }
 .assure-sec .assure .eyebrow { font-size: 22px; font-weight: 700; letter-spacing: .14em; margin-bottom: -8px; }
 .assure-sec .assure .eyebrow::before { width: 32px; height: 3px; }
 @media (max-width: 760px) { .assure-sec .assure .eyebrow { font-size: 18px; margin-bottom: -6px; } }
+/* What Atlased does without, as three short labels. */
+.nolist { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -8px; }
+.nolist span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; background: rgba(19,163,131,.1); color: #0B6E58; font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.nolist span::before { content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M5.6 5.6l12.8 12.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M5.6 5.6l12.8 12.8'/%3E%3C/svg%3E") center / contain no-repeat; }
 /* Words first, picture under them, like the other sections. */
 .assure-sec .lockart { order: 1; margin: 56px 0 70px; }
 @media (max-width: 760px) { .assure-sec .lockart { margin: 40px 0 50px; } }

@@ -1,0 +1,157 @@
+/* The same pair of covers introduces the books on the home and product pages. */
+.books-grid {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center;
+  gap: clamp(36px, 6vw, 94px);
+}
+.books-intro, .books-pricing, .books-ordering, .books-help {
+  padding: clamp(72px, 8vw, 112px) 0;
+  scroll-margin-top: 68px;
+}
+.books-intro {
+  color: var(--ink);
+  background: radial-gradient(ellipse at 77% 58%, #e9dfcf, transparent 46%), var(--paper);
+}
+.books-page .books-intro { padding-top: clamp(44px, 6.6vw, 96px); }
+.books-grid .eyebrow { color: #a53b11; }
+.books-grid h1 {
+  font-size: clamp(72px, 8.1vw, 114px); line-height: .96;
+  margin: 24px 0; text-shadow: none;
+}
+.books-grid h1 .serif { font-size: 1.09em; }
+.books-grid h2, .books-help h2 { font-size: clamp(43px, 4vw, 62px); text-wrap: balance; }
+.books-grid .serif, .books-help .serif { white-space: nowrap; }
+.books-lead {
+  color: var(--ink-soft); font-size: clamp(18px, 1.55vw, 22px);
+  max-width: 25em; margin: 22px 0 30px; text-wrap: pretty;
+}
+.books-cta {
+  display: inline-flex; gap: 16px; align-items: center; background: var(--ink);
+  color: white; padding: 15px 24px; font-weight: 600; border-radius: 40px;
+}
+.books-cta span { font-size: 1.25em; line-height: 1; color: var(--sun); }
+.books-cta:hover { background: #213653; }
+.books-status { margin: 15px 0 0; font-size: 14px; color: var(--ink-soft); }
+.book-pair {
+  position: relative; width: 100%; max-width: 560px; margin: auto;
+  aspect-ratio: 1.08; container-type: inline-size; isolation: isolate;
+}
+.book-cover {
+  position: absolute; width: 54%; aspect-ratio: 210 / 297;
+  background: #152a34; color: white; border-radius: 1.5% .7% .7% 1.5%;
+  box-shadow: -1px 2px #203039, 0 5px #d5c8b7, 0 7px #fff8ee, -1px 10px #283035,
+    -4px 14px 10px -5px #1d151757, -13px 32px 30px -6px #38231440;
+  font-size: 1.34cqw; font-weight: 600; text-transform: uppercase; letter-spacing: .02em;
+}
+.book-italy { left: 6.5%; top: 3%; transform: rotate(-10deg); }
+.book-japan { left: 39%; top: 10%; transform: rotate(9deg); }
+.book-cover img, .book-cover::before, .book-cover::after {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  border-radius: inherit; z-index: -1;
+}
+.book-cover::before {
+  content: ""; z-index: 0;
+  background: linear-gradient(180deg, #03102345, transparent 40%, #0d172344 62%, #040e18a8);
+  box-shadow: inset 0 1px 2px #ffffff73, inset 0 -1px 2px #0003;
+}
+.book-cover::after {
+  content: ""; z-index: 0;
+  background: linear-gradient(90deg, #040d1999, #fff2 1.6%, #fff1 3%, #11182733 4.2%, #fff3 5%, transparent 6.5%);
+}
+.book-cover span, .book-cover small, .book-cover strong { position: absolute; left: 9%; }
+.book-cover span { top: 6%; }
+.book-cover small { bottom: 6%; line-height: 1.2; font-size: inherit; }
+.book-cover small + small { left: auto; right: 7%; }
+.book-cover strong { bottom: 20%; font-size: 7.7cqw; letter-spacing: -.055em; line-height: 1; }
+.book-italy strong { top: 12%; bottom: auto; }
+
+/* Edition prices stay available even with scripts disabled. */
+.books-pricing, .books-help { background: var(--paper-2); }
+.books-pricing p, .books-ordering li, .books-help p { color: var(--ink-soft); text-wrap: pretty; }
+.books-rates { margin: 24px 0; border-top: 1px solid var(--line-light); }
+.books-rates div, .books-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+}
+.books-rates div { padding: 18px 0; border-bottom: 1px solid var(--line-light); font-size: 22px; font-weight: 700; }
+.books-rates dd { margin: 0; text-align: right; }
+.books-rates span { display: block; font-size: 15px; font-weight: 400; color: var(--ink-soft); }
+.books-note { font-size: 15px; margin: 6px 0 0; }
+.books-estimate {
+  background: white; border-radius: 28px; padding: clamp(22px, 3vw, 40px);
+  box-shadow: 0 20px 46px -32px #0e1b2e40;
+}
+.books-estimate h3 { margin: 0 0 20px; font-size: 26px; letter-spacing: -.035em; }
+.books-estimate fieldset { padding: 0; margin: 0 0 20px; border: 0; min-width: 0; }
+.books-estimate legend { position: absolute; clip-path: inset(50%); }
+.books-options {
+  display: grid; grid-template-columns: 1fr 1fr; padding: 4px;
+  border-radius: 36px; background: #f2f3f5;
+}
+.books-options label { cursor: pointer; position: relative; }
+.books-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.books-options span { display: block; text-align: center; padding: 10px 4px; border-radius: 32px; font-weight: 600; }
+.books-options input:checked + span { background: var(--ink); color: white; }
+.books-options input:focus-visible + span { outline: 3px solid #2771cc; outline-offset: 2px; }
+.books-estimate input[type=range] { accent-color: #ae4216; cursor: pointer; width: 100%; height: 32px; margin: 6px 0 14px; }
+.books-estimate select { font: inherit; color: inherit; padding: 7px 12px; background: var(--paper); border: 1px solid #adb3bc; border-radius: 12px; }
+.books-row { font-weight: 500; font-variant-numeric: tabular-nums; }
+.books-subtotal { padding-top: 18px; border-top: 1px solid var(--line-light); margin-top: 20px; }
+.books-subtotal output { font-size: 28px; font-weight: 700; letter-spacing: -.04em; }
+.books-quote { margin: 22px auto 0; text-align: center; }
+#quote { scroll-margin-top: 110px; }
+.books-status a, .books-help a, .books-quote a { color: #80401d; font-weight: 600; text-decoration: underline; text-underline-offset: .18em; }
+.books-status a:hover, .books-help a:hover, .books-quote a:hover { color: var(--ink); }
+.books-quote .books-note { font-size: 14px; }
+
+/* An open spread, with a shadow over the gutter. */
+.books-spread {
+  display: flex; width: 94%; margin: 0 auto; aspect-ratio: 420 / 297;
+  transform: rotate(-5deg); background: #fff;
+  box-shadow: 0 2px #c4bcb0, 0 5px #fffcf6, 0 7px #213544, -4px 22px 32px -10px #37231c47;
+}
+.books-spread div { position: relative; width: 50%; }
+.books-spread img { height: 100%; width: 100%; object-fit: cover; }
+.books-spread div + div img { height: 70%; width: 84%; margin: 18% auto 0; }
+.books-spread span { position: absolute; bottom: 4%; left: 8%; font-size: clamp(7px, .65vw, 10px); }
+.books-spread span + span { left: auto; right: 8%; }
+.books-spread::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 42%, #2119071f 49%, #1e181346 50%, #4738181a 51%, transparent 58%);
+}
+.books-ordering ol { margin: 32px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.books-ordering li { position: relative; padding-left: 48px; margin-top: 22px; }
+.books-ordering li::before {
+  counter-increment: step; content: counter(step); position: absolute; left: 0;
+  font-size: 15px; font-weight: 700; color: #963910; background: #fae6d6; border-radius: 50%;
+  width: 32px; height: 32px; display: grid; place-items: center;
+}
+.books-ordering strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: 19px; }
+.books-help .wrap { max-width: 800px; }
+.books-help p { overflow-wrap: anywhere; }
+.books-help .faq summary { align-items: center; }
+.books-page footer { background: var(--paper); }
+
+@media (max-width: 800px) {
+  .books-grid { grid-template-columns: 1fr; max-width: 560px; gap: 46px; }
+  .books-intro { text-align: center; background: radial-gradient(ellipse at 55% 80%, #e9dfcf, transparent 49%), var(--paper); }
+  .books-intro .books-lead { margin: 20px auto 24px; }
+  .book-pair { width: 90%; max-width: 395px; }
+  .books-grid h1 { font-size: clamp(60px, 14vw, 84px); margin: 16px 0; }
+  .books-page .books-intro { padding-block: 32px 56px; }
+  .books-status { max-width: 24em; margin-inline: auto; text-wrap: balance; }
+  .books-spread { max-width: 420px; margin-bottom: 8px; }
+  .books-help .faq summary { font-size: 17px; }
+}
+@media (max-width: 760px) {
+  .nav .nav-links a.books-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+  .nav .nav-links { gap: 16px; }
+}
+@media (max-width: 380px) {
+  .nav .nav-links { gap: 10px; }
+  .nav .nav-links a.books-link { font-size: 13px; }
+  .nav .brand { font-size: 17px; gap: 6px; }
+  .nav .brand img { width: 24px; height: 24px; }
+  .nav .btn { padding: 8px 10px; }
+  .books-rates span { font-size: 13px; }
+  .books-subtotal output { font-size: 23px; }
+  .books-row { font-size: 15px; }
+}

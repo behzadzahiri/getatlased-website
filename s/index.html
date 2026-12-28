@@ -118,7 +118,8 @@
     /* The whole row opens the map, as in the guide; the button says so. */
     .go { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--c); color: #fff; font-size: 15px; font-weight: 700; }
     .go::before { content: ""; position: absolute; inset: 0; }
-    .go::after { content: ""; width: 6px; height: 6px; margin-right: 1px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+    /* An arrow up and to the right: the button leaves for a map app. */
+    .go::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 2px 2px 0 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), currentColor calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
     .go:active { opacity: .8; }
 
     /* Made with Atlased */

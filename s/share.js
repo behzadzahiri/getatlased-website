@@ -21,7 +21,8 @@
   // Left empty, the page never loads Apple's script: there is no map, and each Apple place shows its
   // kind in gray ("Museum") and still has its Map button.
   var MAPKIT_TOKEN = "eyJraWQiOiJERFRENzNUR1VaIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJGNDhCTDQ4OFdZIiwiaWF0IjoxNzk2MDgzNjc3LCJvcmlnaW4iOiJnZXRhdGxhc2VkLmNvbSIsInNjb3BlIjoibWFwa2l0X2pzIn0.jzwbjG1jzdsvjdOuLIqcm_EbKhJN2tzz977HT0hGrxqvDMtPUOWRl87kKW2vMbeeEzEhepgHeRf-bJ1H_np2zg";
-  var APPLE_WAIT = 12000;   // milliseconds to wait for Apple's script and its answers before going without
+  var APPLE_WAIT = 12000;   // milliseconds to wait for Apple's script, and then for its answers
+  var APPLE_FIRST = 1500;   // after this the answers that came are shown, and late ones join them
 
   // ---- Decoding -------------------------------------------------------------------------------
 
@@ -329,20 +330,36 @@
 
   // Apple's script is loaded only when there is a token and an Apple place, and only once. It comes
   // from Apple's own address, as Apple's documentation shows (Loading the latest version of MapKit JS).
-  var mapKitLoad = null, appleBroke = null, darkQuery = root.matchMedia ? root.matchMedia("(prefers-color-scheme: dark)") : null;
+  // Without a network it is asked for again the next time, and MapKit JS that could not start is
+  // started again: it does not do that by itself.
+  var mapKitReady = null, mapKitLoad = null, mapKitDown = false, appleBroke = null, askAgain = null;
+  var darkQuery = root.matchMedia ? root.matchMedia("(prefers-color-scheme: dark)") : null;
 
+  function startMapKit() {
+    mapKitDown = false;
+    mapKitReady.init({ authorizationCallback: function (done) { done(MAPKIT_TOKEN); } });
+  }
   function mapKit() {
+    if (mapKitReady) {
+      if (mapKitDown) startMapKit();
+      return Promise.resolve(mapKitReady);
+    }
     if (mapKitLoad) return mapKitLoad;
     mapKitLoad = new Promise(function (resolve, reject) {
-      setTimeout(function () { reject(new Error("Apple did not answer in time")); }, APPLE_WAIT);
+      function fail(why) { mapKitLoad = null; reject(new Error(why)); }
+      setTimeout(function () { fail("Apple did not answer in time"); }, APPLE_WAIT);
       root.__atlasedMapKitReady = function () {
-        try { delete root.__atlasedMapKitReady; } catch (e) { root.__atlasedMapKitReady = undefined; }
         var mk = root.mapkit;
-        if (!mk) { reject(new Error("MapKit JS did not start")); return; }
-        // A refused token, or Apple's daily limit, arrives as an error event. The page then goes on
-        // without Apple, as it does with no token.
-        mk.addEventListener("error", function () { if (appleBroke) appleBroke(); });
-        mk.init({ authorizationCallback: function (done) { done(MAPKIT_TOKEN); } });
+        if (!mk) { fail("MapKit JS did not start"); return; }
+        if (!mapKitReady) {
+          mapKitReady = mk;
+          // A refused token, Apple's daily limit and a lost network all arrive as an error event.
+          mk.addEventListener("error", function (e) {
+            mapKitDown = true;
+            if (appleBroke) appleBroke(e && e.status);
+          });
+          startMapKit();
+        }
         resolve(mk);
       };
       var s = document.createElement("script");
@@ -351,18 +368,19 @@
       s.crossOrigin = "anonymous";
       s.setAttribute("data-callback", "__atlasedMapKitReady");
       s.setAttribute("data-libraries", "map,annotations,services");
-      s.onerror = function () { reject(new Error("MapKit JS could not load")); };
+      s.onerror = function () { s.remove(); fail("MapKit JS could not load"); };
       document.head.appendChild(s);
     });
     return mapKitLoad;
   }
+  root.addEventListener("online", function () { if (askAgain) askAgain(); });
 
-  // One PlaceLookup.getPlace call for each Place ID, a few at a time. A place Apple can't find keeps
-  // its kind. When Apple is slow, the page goes on with the answers that came.
-  function lookUp(mk, ids) {
+  // One PlaceLookup.getPlace call for each Place ID, a few at a time. Each answer is handed on as it
+  // comes. A place Apple can't find keeps its kind. The end is every answer, or APPLE_WAIT.
+  function lookUp(mk, ids, onPlace) {
     return new Promise(function (resolve) {
-      var lookup = new mk.PlaceLookup(), found = Object.create(null), next = 0, open = ids.length, over = false;
-      function finish() { if (!over) { over = true; clearTimeout(timer); resolve(found); } }
+      var lookup = new mk.PlaceLookup(), next = 0, open = ids.length, over = false;
+      function finish() { if (!over) { over = true; clearTimeout(timer); resolve(); } }
       var timer = setTimeout(finish, APPLE_WAIT);
       function ask() {
         if (over || next >= ids.length) return;
@@ -370,13 +388,12 @@
         function done(error, place) {
           if (answered) return;
           answered = true;
-          if (!over && !error && place && place.name && place.coordinate) found[id] = place;
+          if (!over && !error && place && place.name && place.coordinate) onPlace(id, place);
           if (--open === 0) finish(); else ask();
         }
         try { lookup.getPlace(id, done); } catch (e) { done(e); }
       }
       for (var i = 0; i < 10; i++) ask();
-      if (!ids.length) finish();
     });
   }
 
@@ -388,7 +405,7 @@
     var mark = el("span", "pin");
     if (point.number) {
       mark.innerHTML = svg(point.kind);
-      mark.appendChild(el("b", "badge", String(point.number)));
+      point.pinBadge = mark.appendChild(el("b", "badge", String(point.number)));
     }
     box.appendChild(mark);
     return box;
@@ -407,25 +424,33 @@
     return near.length >= points.length * 0.75 ? near : points;
   }
 
+  // The map of every place Apple has answered for. Called again when late answers come: `fresh` are the
+  // places not on it yet. The view then widens to hold them, unless the visitor has moved the map.
   var shownMap = null;
-  function showMap(mk, box, points) {
-    var map = new mk.Map(box, {
-      colorScheme: darkQuery && darkQuery.matches ? mk.Map.ColorSchemes.Dark : mk.Map.ColorSchemes.Light,
-      showsMapTypeControl: false,
-      showsCompass: mk.FeatureVisibility.Hidden,
-      isRotationEnabled: false,
-      pointOfInterestFilter: mk.PointOfInterestFilter.excludingAllCategories
-    });
-    shownMap = { mk: mk, map: map };
-    function marks(some) {
-      return some.map(function (p) {
-        return new mk.Annotation(new mk.Coordinate(p.at.latitude, p.at.longitude), function () { return pin(p); }, { title: p.name });
-      });
+  function showMap(mk, box, points, fresh) {
+    if (!shownMap) {
+      shownMap = { mk: mk, moved: false, map: new mk.Map(box, {
+        colorScheme: darkQuery && darkQuery.matches ? mk.Map.ColorSchemes.Dark : mk.Map.ColorSchemes.Light,
+        showsMapTypeControl: false,
+        showsCompass: mk.FeatureVisibility.Hidden,
+        isRotationEnabled: false,
+        pointOfInterestFilter: mk.PointOfInterestFilter.excludingAllCategories
+      }) };
     }
-    var near = nearby(points), far = points.filter(function (p) { return near.indexOf(p) < 0; });
-    if (far.length) map.addAnnotations(marks(far));
-    map.showItems(marks(near), { animate: false, padding: new mk.Padding(36, 36, 36, 36), minimumSpan: new mk.CoordinateSpan(0.012, 0.012) });
+    function marks(some) { return some.map(function (p) { return p.mark; }); }
+    points.forEach(function (p) { if (p.pinBadge) p.pinBadge.textContent = String(p.number); });
+    fresh.forEach(function (p) {
+      p.mark = new mk.Annotation(new mk.Coordinate(p.at.latitude, p.at.longitude), function () { return pin(p); }, { title: p.name });
+    });
+    var near = nearby(points), aside = shownMap.moved ? fresh : fresh.filter(function (p) { return near.indexOf(p) < 0; });
+    if (aside.length) shownMap.map.addAnnotations(marks(aside));
+    if (!shownMap.moved) {
+      shownMap.map.showItems(marks(near), { animate: false, padding: new mk.Padding(36, 36, 36, 36), minimumSpan: new mk.CoordinateSpan(0.012, 0.012) });
+    }
   }
+  ["pointerdown", "wheel"].forEach(function (touch) {
+    document.getElementById("map").addEventListener(touch, function () { if (shownMap) shownMap.moved = true; }, { capture: true, passive: true });
+  });
   function dropMap() {
     if (shownMap) { try { shownMap.map.destroy(); } catch (e) { /* already gone */ } }
     shownMap = null;
@@ -515,6 +540,14 @@
     var link = mapLink(row.place, row.town, apple, ON_APPLE);
     row.go.href = link.url;
     row.go.setAttribute("aria-label", "Map: " + (row.name.textContent || KINDS[row.place.kind]) + ", in " + link.app);
+  }
+
+  // The number a place has on the map, on its icon in the list. 0 is none.
+  function setBadge(row, number) {
+    var badge = row.icon.querySelector(".badge");
+    if (!number) { if (badge) badge.remove(); return; }
+    if (!badge) badge = row.icon.appendChild(el("b", "badge"));
+    badge.textContent = String(number);
   }
 
   function placeRow(place, town, index) {
@@ -622,58 +655,122 @@
   var asked = 0;
   function askApple(data) {
     var box = document.getElementById("map"), source = document.getElementById("source");
-    var mine = rows, ids = [], run = ++asked;
-    mine.forEach(function (r) { if (r.place.id && ids.indexOf(r.place.id) < 0) ids.push(r.place.id); });
+    var mine = rows.filter(function (r) { return r.place.id; }), run = ++asked;
+    // One city with a few places has numbers, the same on the map and in the list.
+    var numbered = data.towns.length === 1 && mine.length <= 12;
+    var found = Object.create(null), round = 0, asking = false, again = false, timer = null;
 
     // No token, no answer, a refused token or no network: each Apple place keeps its kind, in gray,
     // and its Map button. There is no map, and nothing is said about it.
     function without() {
-      if (run !== asked) return;
+      round++;
+      clearTimeout(timer);
+      asking = again = false;
       appleBroke = null;
+      found = Object.create(null);
       dropMap();
       source.hidden = true;
       mine.forEach(function (r) {
-        if (!r.place.id) return;
+        r.point = null;
         r.name.textContent = KINDS[r.place.kind];
         r.name.classList.add("unnamed");
         r.address.textContent = "";
         r.address.hidden = true;
-        var badge = r.icon.querySelector(".badge");
-        if (badge) badge.remove();
+        setBadge(r, 0);
         setButton(r, null);
       });
     }
-    if (!MAPKIT_TOKEN || !ids.length) { without(); return; }
 
-    box.hidden = false; // its place is kept from the start, so the list does not jump when the map comes
-    appleBroke = without;
-    mapKit().then(function (mk) {
-      return lookUp(mk, ids).then(function (found) {
-        if (run !== asked || !appleBroke) return;
-        var numbered = data.towns.length === 1 && Object.keys(found).length <= 12, points = [];
-        mine.forEach(function (r) {
-          var hit = r.place.id && found[r.place.id];
-          if (!hit) return;
-          r.apple = { name: words(String(hit.name), 200), address: shortAddress(hit, r.town) };
-          points.push({ row: r, name: r.apple.name, at: hit.coordinate, kind: r.place.kind, colour: colour(r.index, data),
-            number: numbered ? points.length + 1 : 0 });
-        });
-        if (!points.length) throw new Error("Apple found none of the places");
-        showMap(mk, box, points);
-        source.hidden = false;
-        points.forEach(function (p) {
-          var r = p.row;
-          r.name.textContent = r.apple.name;
-          r.name.classList.remove("unnamed");
-          if (r.apple.address && plain(r.apple.address) !== plain(r.apple.name)) {
-            r.address.textContent = r.apple.address;
-            r.address.hidden = false;
-          }
-          if (p.number) r.icon.appendChild(el("b", "badge", String(p.number)));
-          setButton(r, r.apple);
-        });
+    // Everything Apple has said so far. The numbers follow the list, so a late place moves the ones
+    // after it on by one, in the list and on the map together.
+    function show(mk) {
+      var points = [], fresh = [];
+      mine.forEach(function (r) {
+        var hit = found[r.place.id];
+        if (!hit) return;
+        if (!r.point) {
+          r.point = { row: r, name: words(String(hit.name), 200), address: shortAddress(hit, r.town), at: hit.coordinate,
+            kind: r.place.kind, colour: colour(r.index, data) };
+          fresh.push(r.point);
+        }
+        points.push(r.point);
+        r.point.number = numbered ? points.length : 0;
       });
-    }).catch(without);
+      if (!fresh.length) return;
+      box.hidden = false;
+      showMap(mk, box, points, fresh);
+      source.hidden = false;
+      fresh.forEach(function (p) {
+        var r = p.row;
+        r.name.textContent = p.name;
+        r.name.classList.remove("unnamed");
+        if (p.address && plain(p.address) !== plain(p.name)) {
+          r.address.textContent = p.address;
+          r.address.hidden = false;
+        }
+        setButton(r, p);
+      });
+      points.forEach(function (p) { setBadge(p.row, p.number); });
+    }
+
+    // Asks for every place that has no answer yet.
+    function ask() {
+      if (run !== asked) return;
+      if (asking) { again = true; return; }
+      var ids = [], turn = ++round;
+      mine.forEach(function (r) { if (!found[r.place.id] && ids.indexOf(r.place.id) < 0) ids.push(r.place.id); });
+      if (!ids.length) return;
+      function live() { return run === asked && turn === round; }
+      function drop() { if (live()) lost(); }
+      asking = true;
+      appleBroke = broke;
+      mapKit().then(function (mk) {
+        if (!live()) return;
+        // A place Apple is slow with, or never answers for, does not hold back the others.
+        function showSoon(wait) {
+          timer = setTimeout(function () {
+            timer = null;
+            if (live()) try { show(mk); } catch (e) { drop(); }
+          }, wait);
+        }
+        showSoon(APPLE_FIRST);
+        return lookUp(mk, ids, function (id, place) {
+          if (!live()) return;
+          found[id] = place;
+          if (!timer) showSoon(250); // late ones that come together are shown together
+        }).then(function () {
+          if (!live()) return;
+          clearTimeout(timer);
+          timer = null;
+          show(mk);
+          if (!shownMap) throw new Error("Apple found none of the places");
+          asking = false;
+          if (again) { again = false; ask(); }
+        });
+      }).catch(drop);
+    }
+
+    // Without Apple, unless the network came back while the page was still asking.
+    function lost() {
+      var back = again;
+      without();
+      if (back) ask();
+    }
+
+    // MapKit JS renews its key now and then, and says so when it can't. A lost network takes nothing
+    // away from what is already here. A refusal does: Apple's names stay only while Apple allows it.
+    function broke(status) {
+      var refused = status === "Unauthorized" || status === "Too Many Requests";
+      if (run !== asked || (!refused && Object.keys(found).length)) return;
+      if (!refused) { lost(); return; }
+      askAgain = null;
+      without();
+    }
+
+    if (!MAPKIT_TOKEN || !mine.length) { without(); return; }
+    box.hidden = false; // its place is kept from the start, so the list does not jump when the map comes
+    askAgain = ask;     // when the network is back
+    ask();
   }
 
   function showError(kind) {
@@ -696,7 +793,7 @@
       document.getElementById("list").textContent = "";
       box.textContent = ""; box.classList.remove("error");
       towns.textContent = ""; towns.hidden = true;
-      asked++; appleBroke = null; dropMap(); rows = [];
+      asked++; appleBroke = askAgain = null; dropMap(); rows = [];
       document.getElementById("source").hidden = true;
     }
     clear();

@@ -223,7 +223,8 @@
 
   // { v: 1, r: [{ n: town, c: its country, p: [{ i: Apple Place ID, or n: a typed name, k: kind, t: note }] }] }
   // One country for the whole list (a top-level "c") is read too. Anything else in the link, such as
-  // a date, is left alone and never shown.
+  // a date, is left alone and never shown. A note is never cut: the app says a list fits by the link's
+  // length alone, and MAX_OUT already refuses a link that swells too far.
   function clean(d) {
     var left = MAX_PLACES, country = cc(d.c);
     var towns = array(d.r).slice(0, MAX_PLACES).map(function (r) {
@@ -239,7 +240,7 @@
         places.push({
           id: id, name: name,
           kind: typeof p.k === "string" && Object.prototype.hasOwnProperty.call(KINDS, p.k) ? p.k : "o",
-          note: words(p.t, 2000, true)
+          note: words(p.t, MAX_OUT, true)
         });
       });
       return { name: words(r.n, 80), cc: cc(r.c) || country, places: places };

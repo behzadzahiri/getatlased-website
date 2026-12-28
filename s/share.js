@@ -636,7 +636,9 @@
       var section = el("section", "town " + colour(i, data));
       section.tabIndex = -1;
       if (data.towns.length > 1) {
-        var h2 = own("h2", "", t.name || countryName(t.cc) || "Places");
+        // Left to right whatever the city's script, so the country always comes after it.
+        var h2 = el("h2");
+        h2.appendChild(own("span", "", t.name || countryName(t.cc) || "Places"));
         if (several && t.name && t.cc) h2.appendChild(el("span", "country", ", " + countryName(t.cc)));
         section.appendChild(h2);
       }

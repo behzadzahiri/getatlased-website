@@ -621,6 +621,18 @@
     return countries.length;
   }
 
+  var goingTo = null; // the city the page is scrolling to
+  function goTo(section) {
+    var still = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    goingTo = section;
+    clearTimeout(goTo.timer);
+    goTo.timer = setTimeout(function () { goingTo = null; }, 1000);
+    section.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  }
+  ["pointerdown", "wheel"].forEach(function (touch) {
+    root.addEventListener(touch, function () { goingTo = null; }, { capture: true, passive: true });
+  });
+
   // Under the map, each city beside its colour. A tap goes to its places.
   function legend(data, sections) {
     var nav = document.getElementById("towns");
@@ -630,8 +642,7 @@
       b.type = "button";
       b.appendChild(own("span", "", t.name || countryName(t.cc) || "Places"));
       b.addEventListener("click", function () {
-        var still = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        sections[i].scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+        goTo(sections[i]);
         sections[i].focus({ preventScroll: true });
       });
       nav.appendChild(b);
@@ -661,6 +672,29 @@
     legend(data, sections);
   }
 
+  // Makes a change to the rows or the map without moving the first Map button on the screen: the page
+  // scrolls by as much as the change pushed it. Safari does not do this by itself, and where the browser
+  // does, the page's style turns it off (overflow-anchor), so it is never done twice. At the very top
+  // the cover stays where it is; there the room each row keeps for its address does the work.
+  function steady(change) {
+    var held = null, was = 0;
+    if (root.scrollY > 0 && !goingTo) {
+      rows.some(function (r) {
+        var top = r.go.getBoundingClientRect().top;
+        if (top < 0) return false;
+        if (top < root.innerHeight) { held = r.go; was = top; }
+        return true;
+      });
+    }
+    try { change(); } finally {
+      if (goingTo) goTo(goingTo); // the city has moved, so the page sets out for it again
+      else if (held) {
+        var by = held.getBoundingClientRect().top - was;
+        if (by) root.scrollBy(0, by);
+      }
+    }
+  }
+
   // Apple's names and addresses into the rows, and the places on an Apple map above them. They are
   // shown only once the Apple map is up beside them, and they leave with it.
   var asked = 0;
@@ -679,16 +713,18 @@
       asking = again = false;
       appleBroke = null;
       found = Object.create(null);
-      dropMap();
-      source.hidden = true;
-      mine.forEach(function (r) {
-        r.point = null;
-        r.name.textContent = KINDS[r.place.kind];
-        r.name.classList.add("unnamed");
-        r.address.textContent = "";
-        r.address.hidden = true;
-        setBadge(r, 0);
-        setButton(r, null);
+      steady(function () {
+        dropMap();
+        source.hidden = true;
+        mine.forEach(function (r) {
+          r.point = null;
+          r.name.textContent = KINDS[r.place.kind];
+          r.name.classList.add("unnamed");
+          r.address.textContent = "";
+          r.address.hidden = true;
+          setBadge(r, 0);
+          setButton(r, null);
+        });
       });
     }
 
@@ -708,20 +744,22 @@
         r.point.number = numbered ? points.length : 0;
       });
       if (!fresh.length) return;
-      box.hidden = false;
-      showMap(mk, box, points, fresh);
-      source.hidden = false;
-      fresh.forEach(function (p) {
-        var r = p.row;
-        r.name.textContent = p.name;
-        r.name.classList.remove("unnamed");
-        if (p.address && plain(p.address) !== plain(p.name)) {
-          r.address.textContent = p.address;
-          r.address.hidden = false;
-        }
-        setButton(r, p);
+      steady(function () {
+        box.hidden = false;
+        showMap(mk, box, points, fresh);
+        source.hidden = false;
+        fresh.forEach(function (p) {
+          var r = p.row;
+          r.name.textContent = p.name;
+          r.name.classList.remove("unnamed");
+          if (p.address && plain(p.address) !== plain(p.name)) {
+            r.address.textContent = p.address;
+            r.address.hidden = false;
+          }
+          setButton(r, p);
+        });
+        points.forEach(function (p) { setBadge(p.row, p.number); });
       });
-      points.forEach(function (p) { setBadge(p.row, p.number); });
     }
 
     // Asks for every place that has no answer yet.
@@ -731,6 +769,7 @@
       var ids = [], turn;
       mine.forEach(function (r) { if (!found[r.place.id] && ids.indexOf(r.place.id) < 0) ids.push(r.place.id); });
       if (!ids.length) return;
+      turn = ++round;
       function live() { return run === asked && turn === round; }
       function drop() { if (live()) lost(); }
       asking = true;
@@ -769,7 +808,6 @@
     }
 
     // MapKit JS renews its key now and then, and says so when it can't. A lost network takes nothing
-      turn = ++round;
     // away from what is already here. A refusal does: Apple's names stay only while Apple allows it.
     function broke(status) {
       var refused = status === "Unauthorized" || status === "Too Many Requests";
@@ -805,7 +843,7 @@
       document.getElementById("list").textContent = "";
       box.textContent = ""; box.classList.remove("error");
       towns.textContent = ""; towns.hidden = true;
-      asked++; appleBroke = askAgain = null; dropMap(); rows = [];
+      asked++; appleBroke = askAgain = goingTo = null; dropMap(); rows = [];
       document.getElementById("source").hidden = true;
     }
     clear();

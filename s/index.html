@@ -46,7 +46,8 @@
 
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; background: var(--paper); }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; background: var(--paper);
+      overflow-anchor: none; /* share.js holds the list still when names arrive; the browser must not do it too */ }
     body {
       margin: 0; background: var(--paper); color: var(--ink);
       font: 450 17px/1.4 "Albert Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -106,7 +107,8 @@
     .kind .hole, .pin .hole { fill: var(--c); }
     .badge { position: absolute; right: -7px; bottom: -6px; min-width: 18px; height: 18px; padding: 0 2px; border-radius: 9px; border: 1.5px solid var(--c); background: #fff; color: #191D24; font: 800 11px/15px "Albert Sans", sans-serif; text-align: center; }
     .body { flex: 1; min-width: 0; }
-    .top { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+    /* Room for a name and an address of one line each, kept from the start, so an address that comes later moves nothing. */
+    .top { display: flex; align-items: center; gap: 12px; min-height: 44.6px; }
     .title { flex: 1; min-width: 0; }
     .name { font-size: 20px; font-weight: 800; line-height: 1.16; letter-spacing: -.02em; overflow-wrap: anywhere; }
     .name.unnamed { font-weight: 600; color: var(--faint); }

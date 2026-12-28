@@ -6,7 +6,7 @@
    The page asks Apple for each name with MapKit JS and shows the places on an Apple map beside them
    (Apple Developer Program License Agreement, Attachment 6, sections 1.1, 2.4 and 2.5). Names the
    traveller typed are their own and go in the link as they wrote them. Without Apple (no token, no
-   answer, offline) the list still works: each Apple place shows its kind and opens in Apple Maps. */
+   answer, offline) the list still works: each Apple place shows its kind and keeps its Map button. */
 (function (root) {
   "use strict";
 
@@ -19,7 +19,7 @@
   // under Certificates, Identifiers & Profiles > Services > Maps > Configure Tokens. Paste it between
   // the quotes. It is safe to publish: Apple accepts it only on pages from getatlased.com.
   // Left empty, the page never loads Apple's script: there is no map, and each Apple place shows its
-  // kind in gray ("Museum") and still opens in Apple Maps by its Place ID.
+  // kind in gray ("Museum") and still has its Map button.
   var MAPKIT_TOKEN = "eyJraWQiOiJERFRENzNUR1VaIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJGNDhCTDQ4OFdZIiwiaWF0IjoxNzk2MDgzNjc3LCJvcmlnaW4iOiJnZXRhdGxhc2VkLmNvbSIsInNjb3BlIjoibWFwa2l0X2pzIn0.jzwbjG1jzdsvjdOuLIqcm_EbKhJN2tzz977HT0hGrxqvDMtPUOWRl87kKW2vMbeeEzEhepgHeRf-bJ1H_np2zg";
   var APPLE_WAIT = 12000;   // milliseconds to wait for Apple's script and its answers before going without
 
@@ -193,150 +193,148 @@
 
   // ---- Checking ---------------------------------------------------------------------------------
 
-  var KINDS = { r: "Restaurant", c: "Cafe", b: "Bar", m: "Museum", s: "Sight", k: "Market", h: "Shop", o: "Place" };
+  // The kinds the app has, by their letter in the link.
+  var KINDS = {
+    r: "Restaurant", c: "Café", b: "Bar", m: "Museum", s: "Sight", p: "Park", k: "Market", h: "Shop",
+    l: "Hotel or resort", g: "Gym", o: "Place"
+  };
+  var MAX_PLACES = 500; // more than any link of the app's can hold (2,000 bytes)
 
-  function str(v, max) {
-    return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
+  // Plain words out of whatever the link holds: no control characters, no marks that turn the text
+  // round, no half emoji, and at most `max` characters. A note keeps its line breaks.
+  function words(v, max, lines) {
+    if (typeof v !== "string") return "";
+    var s = "";
+    Array.from(v.slice(0, max * 4).replace(/\r\n/g, "\n")).forEach(function (ch) {
+      var c = ch.codePointAt(0);
+      if (c >= 0xd800 && c <= 0xdfff) return;                                   // half of a pair
+      if ((c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069)) return; // turns the text round
+      if (c === 10 || c === 13 || c === 0x2028 || c === 0x2029) s += lines ? "\n" : " ";
+      else s += c < 32 || (c > 126 && c < 160) ? " " : ch;
+    });
+    s = s.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n")
+      .replace(/(\p{M}{5})\p{M}+/gu, "$1");
+    s = Array.from(s.trim()).slice(0, max).join("").trim();
+    return /[^\s\u200b-\u200f\u2060-\u2064\ufeff\u2800\u3164]/.test(s) ? s : "";
   }
-  function int(v, lo, hi) { return typeof v === "number" && Math.floor(v) === v && v >= lo && v <= hi ? v : null; }
-  function cc(v) { return typeof v === "string" && /^[A-Z]{2}$/.test(v) ? v : null; }
-  // A typed place's own spot, at most 4 decimals (about 10 m).
-  function spot(v) {
-    if (!Array.isArray(v) || v.length !== 2) return null;
-    var lat = v[0], lng = v[1];
-    if (typeof lat !== "number" || typeof lng !== "number" || !isFinite(lat) || !isFinite(lng)) return null;
-    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-    return [Math.round(lat * 1e4) / 1e4, Math.round(lng * 1e4) / 1e4];
-  }
-  function day(v) {
-    if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
-    var t = Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10));
-    return isNaN(t) ? null : t;
-  }
+  function object(v) { return v && typeof v === "object" ? v : {}; }
+  function array(v) { return Array.isArray(v) ? v : []; }
+  function cc(v) { return typeof v === "string" && /^[A-Z]{2}$/.test(v) && v !== "ZZ" ? v : null; }
 
+  // { v: 1, r: [{ n: town, c: its country, p: [{ i: Apple Place ID, or n: a typed name, k: kind, t: note }] }] }
+  // One country for the whole list (a top-level "c") is read too. Anything else in the link, such as
+  // a date, is left alone and never shown.
   function clean(d) {
-    var first = day(d.d), budget = 400;
-    var towns = (Array.isArray(d.r) ? d.r : []).slice(0, 200).map(function (r) {
-      r = r && typeof r === "object" ? r : {};
-      var places = (Array.isArray(r.p) ? r.p : []).slice(0, 120).map(function (p) {
-        p = p && typeof p === "object" ? p : {};
-        var id = typeof p.i === "string" && /^[A-Za-z0-9]{4,40}$/.test(p.i) ? p.i : null;
-        return {
-          id: id,
-          // An Apple place's name comes from Apple when the page opens, never from the link.
-          name: id ? "" : str(p.n, 120),
-          kind: KINDS[p.k] ? p.k : "o",
-          tip: str(p.t, 180),
-          day: first !== null ? int(p.w, 0, 3660) : null,
-          at: id ? null : spot(p.l)
-        };
-      }).filter(function (p) { return (p.name || p.id) && budget-- > 0; });
-      return {
-        name: str(r.n, 80),
-        cc: cc(r.c),
-        a: first !== null ? int(r.a, 0, 3660) : null,
-        b: first !== null ? int(r.b, 0, 3660) : null,
-        out: r.o === 1,
-        connection: r.x === 1,
-        months: (Array.isArray(r.h) ? r.h : []).filter(function (m) {
-          return typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
-        }).slice(0, 24).sort(),
-        places: places
-      };
-    }).filter(function (r) { return r.name || r.places.length; });
-    var part = Array.isArray(d.q) && int(d.q[0], 1, 99) && int(d.q[1], 2, 99) && d.q[0] <= d.q[1] ? [d.q[0], d.q[1]] : null;
-    return {
-      scope: { t: 1, c: 1, p: 1, l: 1 }[d.s] ? d.s : "t",
-      title: str(d.t, 80),
-      cc: cc(d.c),
-      first: first,
-      journeys: int(d.j, 1, 999),
-      part: part,
-      towns: towns
-    };
-  }
-
-  if (typeof module === "object" && module.exports) {
-    module.exports = { readLink: readLink, inflateRawSmall: inflateRawSmall, fromBase64url: fromBase64url, clean: clean,
-      MAX_LINK: MAX_LINK, MAX_OUT: MAX_OUT };
-  }
-  if (typeof document === "undefined") return;
-
-  // ---- Words and dates ----------------------------------------------------------------------------
-
-  var DAY = 86400000;
-  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  var WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-  var regionNames = null;
-  try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) { regionNames = null; }
-  function countryName(code) {
-    if (!code) return "";
-    try { return (regionNames && regionNames.of(code)) || code; } catch (e) { return code; }
-  }
-  function dateOf(offset, data) { return new Date(data.first + offset * DAY); }
-  function md(t) { return MONTHS[t.getUTCMonth()] + " " + t.getUTCDate(); }
-  // Ranges use a spaced en dash, as on the rest of the site: "Aug 8 – 21".
-  function range(a, b, data, withYear) {
-    var x = dateOf(a, data), y = dateOf(b, data), yr = withYear ? ", " + y.getUTCFullYear() : "";
-    if (a === b) return md(x) + yr;
-    if (x.getUTCFullYear() !== y.getUTCFullYear()) return md(x) + ", " + x.getUTCFullYear() + " – " + md(y) + yr;
-    if (x.getUTCMonth() === y.getUTCMonth()) return md(x) + " – " + y.getUTCDate() + yr;
-    return md(x) + " – " + md(y) + yr;
-  }
-  function monthText(m) { return MONTHS[+m.slice(5, 7) - 1] + " " + m.slice(0, 4); }
-  function list(words) {
-    try { return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(words); }
-    catch (e) { return words.join(", "); }
-  }
-  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
-  function flagEmoji(code) {
-    return String.fromCodePoint(0x1F1E6 + code.charCodeAt(0) - 65, 0x1F1E6 + code.charCodeAt(1) - 65);
+    var left = MAX_PLACES, country = cc(d.c);
+    var towns = array(d.r).slice(0, MAX_PLACES).map(function (r) {
+      r = object(r);
+      var places = [];
+      array(r.p).slice(0, MAX_PLACES).forEach(function (p) {
+        p = object(p);
+        var id = typeof p.i === "string" && /^I[0-9A-F]{8,32}$/.test(p.i) ? p.i : null;
+        // An Apple place's name comes from Apple when the page opens, never from the link.
+        var name = id ? "" : words(p.n, 120);
+        if ((!id && !name) || left <= 0) return;
+        left--;
+        places.push({
+          id: id, name: name,
+          kind: typeof p.k === "string" && Object.prototype.hasOwnProperty.call(KINDS, p.k) ? p.k : "o",
+          note: words(p.t, 2000, true)
+        });
+      });
+      return { name: words(r.n, 80), cc: cc(r.c) || country, places: places };
+    }).filter(function (r) { return r.places.length; });
+    return { towns: towns };
   }
 
   // ---- Map links --------------------------------------------------------------------------------
 
-  function q(params) {
-    return Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+  var OWN_NAMES = { HK: "Hong Kong", MO: "Macao" };
+  var regionNames = null;
+  try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) { regionNames = null; }
+  function countryName(code) {
+    if (!code) return "";
+    try { return OWN_NAMES[code] || (regionNames && regionNames.of(code)) || code; } catch (e) { return code; }
   }
-  // Apple Maps for every place: an Apple place by its Place ID; a typed place at the traveller's own
-  // spot with their own name, or else as a search for their name in the country.
-  function appleMaps(place, town) {
-    if (place.id) return "https://maps.apple.com/place?" + q({ "place-id": place.id });
-    if (place.at) return "https://maps.apple.com/place?" + q({ coordinate: place.at.join(","), name: place.name });
-    return "https://maps.apple.com/search?" + q({ query: [place.name, countryName(town.cc)].filter(Boolean).join(", ") });
+
+  // iPhone, iPad (which calls itself a Mac) and Mac have Apple Maps. Everything else gets Google Maps.
+  function hasAppleMaps(agent) { return /iPhone|iPad|iPod|Macintosh/.test(agent || ""); }
+
+  function plain(s) {
+    s = s.toLowerCase();
+    return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : s;
   }
-  // Google Maps only for a place the traveller named themselves. The search is their own name plus
-  // the country's name, which comes from the ISO code, so no Apple data goes into it.
-  function googleMaps(place, town) {
-    if (place.id || !place.name) return null;
-    return "https://www.google.com/maps/search/?" + q({ api: 1, query: [place.name, countryName(town.cc)].filter(Boolean).join(", ") });
+  // "Tokyo Tower, 4-2-8 Shibakoen, Minato, Tokyo", as the PDF guide asks. The town is not said twice,
+  // and without an address the country is said too.
+  function question(name, address, town) {
+    var parts = [name];
+    if (address) {
+      parts.push(address);
+      if (town.name && plain(address).slice(-town.name.length - 1).indexOf(plain(town.name)) < 0) parts.push(town.name);
+    } else {
+      if (town.name && plain(town.name) !== plain(name)) parts.push(town.name);
+      parts.push(countryName(town.cc));
+    }
+    return parts.filter(Boolean).join(", ");
   }
+
+  // The one Map button. `apple` is Apple's answer for the place (its name and address), once there is
+  // one. Apple devices open an Apple place by its Place ID. Elsewhere Google Maps searches for it by
+  // name, and until Apple has given the name, Apple Maps' own web page shows the place.
+  function mapLink(place, town, apple, onApple) {
+    if (place.id && (onApple || !apple)) {
+      return { app: "Apple Maps", url: "https://maps.apple.com/place?place-id=" + encodeURIComponent(place.id) };
+    }
+    var ask = encodeURIComponent(question(apple ? apple.name : place.name, apple ? apple.address : "", town));
+    return onApple ? { app: "Apple Maps", url: "https://maps.apple.com/?q=" + ask }
+      : { app: "Google Maps", url: "https://www.google.com/maps/search/?api=1&query=" + ask };
+  }
+
+  // Apple's address, short: "4-2-8 Shibakoen, Minato". The town is above it already.
+  function shortAddress(place, town) {
+    var street = words(place.fullThoroughfare, 120);
+    if (!street) {
+      // Only the whole address: without a Japanese one's postcode in front, or a last part that says
+      // the country again ("Japan 105-0011").
+      var parts = words(place.formattedAddress, 200).replace(/^\u3012\d{3}-?\d{4},? */, "").split(", ");
+      if (parts.length > 1 && town.cc && plain(parts[parts.length - 1]).indexOf(plain(countryName(town.cc))) === 0) parts.pop();
+      return plain(parts.join(", ")) === plain(town.name) ? "" : parts.join(", ");
+    }
+    var area = [place.subLocality, place.locality].map(function (a) { return words(a, 60); }).filter(function (a) {
+      return a && plain(a) !== plain(town.name) && plain(street).indexOf(plain(a)) < 0;
+    })[0];
+    return area ? street + ", " + area : street;
+  }
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = { readLink: readLink, inflateRawSmall: inflateRawSmall, fromBase64url: fromBase64url, clean: clean,
+      mapLink: mapLink, hasAppleMaps: hasAppleMaps, shortAddress: shortAddress, MAX_LINK: MAX_LINK, MAX_OUT: MAX_OUT, MAX_PLACES: MAX_PLACES };
+  }
+  if (typeof document === "undefined") return;
+
+  var agent = root.navigator ? root.navigator.userAgent : "";
+  var ON_APPLE = hasAppleMaps(agent);
+  // On a computer a map opens in a new tab, so the list stays. A phone hands over to its maps app.
+  var NEW_TAB = !/Android|Mobile|iPhone|iPad|iPod/.test(agent) && !(root.navigator && root.navigator.maxTouchPoints > 1);
 
   // ---- Apple's names and map: MapKit JS --------------------------------------------------------------
 
-  // Apple's script is loaded only when there is a token, and only once. It comes from Apple's own
-  // address, as Apple's documentation shows (Loading the latest version of MapKit JS), and is set up
-  // with mapkit.init and the token above. Not yet tried against Apple: that needs the token.
+  // Apple's script is loaded only when there is a token and an Apple place, and only once. It comes
+  // from Apple's own address, as Apple's documentation shows (Loading the latest version of MapKit JS).
   var mapKitLoad = null, appleBroke = null, darkQuery = root.matchMedia ? root.matchMedia("(prefers-color-scheme: dark)") : null;
-
-  function inTime(promise) {
-    return new Promise(function (resolve, reject) {
-      var timer = setTimeout(function () { reject(new Error("Apple did not answer in time")); }, APPLE_WAIT);
-      promise.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
-    });
-  }
 
   function mapKit() {
     if (mapKitLoad) return mapKitLoad;
-    mapKitLoad = inTime(new Promise(function (resolve, reject) {
+    mapKitLoad = new Promise(function (resolve, reject) {
+      setTimeout(function () { reject(new Error("Apple did not answer in time")); }, APPLE_WAIT);
       root.__atlasedMapKitReady = function () {
         try { delete root.__atlasedMapKitReady; } catch (e) { root.__atlasedMapKitReady = undefined; }
         var mk = root.mapkit;
         if (!mk) { reject(new Error("MapKit JS did not start")); return; }
-        mk.init({ authorizationCallback: function (done) { done(MAPKIT_TOKEN); } });
         // A refused token, or Apple's daily limit, arrives as an error event. The page then goes on
         // without Apple, as it does with no token.
         mk.addEventListener("error", function () { if (appleBroke) appleBroke(); });
+        mk.init({ authorizationCallback: function (done) { done(MAPKIT_TOKEN); } });
         resolve(mk);
       };
       var s = document.createElement("script");
@@ -347,38 +345,62 @@
       s.setAttribute("data-libraries", "map,annotations,services");
       s.onerror = function () { reject(new Error("MapKit JS could not load")); };
       document.head.appendChild(s);
-    }));
+    });
     return mapKitLoad;
   }
 
-  // One PlaceLookup.getPlace call for each Place ID. A place Apple can't find keeps its kind.
+  // One PlaceLookup.getPlace call for each Place ID, a few at a time. A place Apple can't find keeps
+  // its kind. When Apple is slow, the page goes on with the answers that came.
   function lookUp(mk, ids) {
-    var lookup = new mk.PlaceLookup(), found = {};
-    return inTime(Promise.all(ids.map(function (id) {
-      return new Promise(function (done) {
-        try {
-          lookup.getPlace(id, function (error, place) {
-            if (!error && place && place.name && place.coordinate) {
-              found[id] = { name: String(place.name), at: [place.coordinate.latitude, place.coordinate.longitude] };
-            }
-            done();
-          });
-        } catch (e) { done(); }
-      });
-    }))).then(function () { return found; });
+    return new Promise(function (resolve) {
+      var lookup = new mk.PlaceLookup(), found = Object.create(null), next = 0, open = ids.length, over = false;
+      function finish() { if (!over) { over = true; clearTimeout(timer); resolve(found); } }
+      var timer = setTimeout(finish, APPLE_WAIT);
+      function ask() {
+        if (over || next >= ids.length) return;
+        var id = ids[next++], answered = false;
+        function done(error, place) {
+          if (answered) return;
+          answered = true;
+          if (!over && !error && place && place.name && place.coordinate) found[id] = place;
+          if (--open === 0) finish(); else ask();
+        }
+        try { lookup.getPlace(id, done); } catch (e) { done(e); }
+      }
+      for (var i = 0; i < 10; i++) ask();
+      if (!ids.length) finish();
+    });
   }
 
-  // An orange dot for each place. The dot hangs from the middle of its box's bottom edge, which is
-  // where MapKit JS puts the coordinate, so it sits centred on the place.
-  function dot() {
-    var box = el("span", "pin-box");
-    box.appendChild(el("span", "pin"));
+  // One city: a pin with the kind's icon, and the number its row has. More cities, or many places: a
+  // dot in the city's colour. MapKit JS puts the place at the middle of the element's bottom edge, so
+  // the mark hangs half below its box and sits centred on the place.
+  function pin(point) {
+    var box = el("span", (point.number ? "pin-box " : "pin-box small ") + point.colour);
+    var mark = el("span", "pin");
+    if (point.number) {
+      mark.innerHTML = svg(point.kind);
+      mark.appendChild(el("b", "badge", String(point.number)));
+    }
+    box.appendChild(mark);
     return box;
+  }
+
+  // One place across town must not press the others into a heap: it stays on the map, outside the first
+  // view, as in the PDF guide. Only for a few places in one city.
+  function nearby(points) {
+    function middle(numbers) { return numbers.sort(function (a, b) { return a - b; })[Math.floor(numbers.length / 2)]; }
+    if (points.length < 4 || !points[0].number) return points;
+    var lat = middle(points.map(function (p) { return p.at.latitude; })), lng = middle(points.map(function (p) { return p.at.longitude; }));
+    function away(p) {
+      return Math.hypot(p.at.latitude - lat, (p.at.longitude - lng) * Math.cos(lat * Math.PI / 180));
+    }
+    var usual = middle(points.map(away)), near = points.filter(function (p) { return away(p) <= Math.max(usual * 3, 0.01); });
+    return near.length >= points.length * 0.75 ? near : points;
   }
 
   var shownMap = null;
   function showMap(mk, box, points) {
-    box.hidden = false; // MapKit JS needs the box on screen to size the map
     var map = new mk.Map(box, {
       colorScheme: darkQuery && darkQuery.matches ? mk.Map.ColorSchemes.Dark : mk.Map.ColorSchemes.Light,
       showsMapTypeControl: false,
@@ -387,9 +409,14 @@
       pointOfInterestFilter: mk.PointOfInterestFilter.excludingAllCategories
     });
     shownMap = { mk: mk, map: map };
-    map.showItems(points.map(function (p) {
-      return new mk.Annotation(new mk.Coordinate(p.at[0], p.at[1]), dot, { title: p.name });
-    }), { animate: false, padding: new mk.Padding(36, 36, 36, 36), minimumSpan: new mk.CoordinateSpan(0.02, 0.02) });
+    function marks(some) {
+      return some.map(function (p) {
+        return new mk.Annotation(new mk.Coordinate(p.at.latitude, p.at.longitude), function () { return pin(p); }, { title: p.name });
+      });
+    }
+    var near = nearby(points), far = points.filter(function (p) { return near.indexOf(p) < 0; });
+    if (far.length) map.addAnnotations(marks(far));
+    map.showItems(marks(near), { animate: false, padding: new mk.Padding(36, 36, 36, 36), minimumSpan: new mk.CoordinateSpan(0.012, 0.012) });
   }
   function dropMap() {
     if (shownMap) { try { shownMap.map.destroy(); } catch (e) { /* already gone */ } }
@@ -406,19 +433,23 @@
     else if (darkQuery.addListener) darkQuery.addListener(follow);
   }
 
-  // ---- Icons (line drawings after the app's SF Symbols) -------------------------------------------
+  // ---- Icons ------------------------------------------------------------------------------------
 
+  // Drawn for this page, after the ones in the app: Apple's own may not be used on the web. White on
+  // the city's colour; "cut" is a hole that shows that colour.
   var ICONS = {
-    r: '<path d="M5.5 3v5a2.5 2.5 0 0 0 5 0V3M8 3v18M17.5 21V3c-2.3 1.4-3.5 4.2-3.5 8 0 1.3.7 2 2 2h1.5"/>',
-    c: '<path d="M5 9h11v3.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.2a2.3 2.3 0 0 1 0 4.6H15"/><path d="M3.5 20.5h15"/><path d="M8.5 3.5c-.6.8-.6 1.7 0 2.5M12.5 3.5c-.6.8-.6 1.7 0 2.5"/>',
-    b: '<path d="M7.5 3h9c0 4.6-1.8 7.5-4.5 7.5S7.5 7.6 7.5 3z"/><path d="M12 10.5V20.5M8 20.5h8"/>',
-    m: '<path d="M3.5 9 12 4l8.5 5z"/><path d="M6 11.5v6M10 11.5v6M14 11.5v6M18 11.5v6M4.5 20.5h15"/>',
-    s: '<rect x="5" y="3.5" width="4" height="5" rx="1"/><rect x="15" y="3.5" width="4" height="5" rx="1"/><path d="M3.5 11a2.5 2.5 0 0 1 2.5-2.5h2a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18zM13.5 11a2.5 2.5 0 0 1 2.5-2.5h2a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-2a2.5 2.5 0 0 1-2.5-2.5zM10.5 12.5h3"/>',
-    k: '<path d="M3 10.5h18"/><path d="M4.5 10.5 6 19a1.6 1.6 0 0 0 1.6 1.3h8.8A1.6 1.6 0 0 0 18 19l1.5-8.5"/><path d="M7.5 10.5a4.5 4.5 0 0 1 9 0M9.5 13.5v4M14.5 13.5v4"/>',
-    h: '<path d="M5.5 8h13l-.9 11.2a1.5 1.5 0 0 1-1.5 1.3H7.9a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>',
-    o: '<circle cx="12" cy="7.5" r="4"/><path d="M12 11.5V21"/>'
+    r: '<path class="l" d="M5.4 3v5.4M8.2 3v5.4M11 3v5.4"/><path d="M4.5 7.6h7.4a3.7 3.7 0 0 1-7.4 0z"/><path class="l w" d="M8.2 10v10.4M17.3 13v7.4"/><path d="M18.5 2.2v11.9h-3.1c-.9 0-1.5-.6-1.5-1.5 0-4.7 1.2-8.6 4.6-10.4z"/>',
+    c: '<path d="M4 7.5h12.6v5a5.5 5.5 0 0 1-5.5 5.5H9.5A5.5 5.5 0 0 1 4 12.5z"/><path class="l" d="M16.6 9.2h.9a2.5 2.5 0 0 1 0 5h-1.7M3.6 20.7h13.4"/>',
+    b: '<path d="M6.9 2.6h10.2c.7 5.2-1.1 9.3-5.1 9.3S6.2 7.8 6.9 2.6z"/><path class="l" d="M12 11v9.5M8 20.9h8"/>',
+    m: '<path d="M12 2.3 2.8 7.3v2.1h18.4V7.3z"/><path class="l w" d="M5.9 11.6v5M10 11.6v5M14 11.6v5M18.1 11.6v5"/><rect x="2.8" y="18.6" width="18.4" height="2.6" rx=".6"/>',
+    s: '<path d="M5.6 3.6h3.5c.5 0 .9.4.9.9v1.7H4.7V4.5c0-.5.4-.9.9-.9zM14.9 3.6h3.5c.5 0 .9.4.9.9v1.7H14V4.5c0-.5.4-.9.9-.9z"/><path d="M4.6 7.4h5.5c.4 0 .7.3.7.7v1.7h2.4V8.1c0-.4.3-.7.7-.7h5.5c1.3 2.9 2.3 6.2 2.3 9.5a3.9 3.9 0 0 1-7.8.3v-3.7h-3.8v3.7a3.9 3.9 0 0 1-7.8-.3c0-3.3 1-6.6 2.3-9.5z"/>',
+    p: '<circle cx="12" cy="7.2" r="5"/><circle cx="7.1" cy="11.5" r="4.3"/><circle cx="16.9" cy="11.5" r="4.3"/><rect x="7" y="10" width="10" height="5.8"/><path class="l w" d="M12 14v7"/>',
+    k: '<path d="M2.6 9.2h18.8v2.2h-.8l-1.4 7.9a2 2 0 0 1-2 1.7H6.8a2 2 0 0 1-2-1.7l-1.4-7.9h-.8z"/><path class="l" d="M6.6 9.4 10 3.5M17.4 9.4 14 3.5"/><path class="l cut" d="M8.8 13.3v4.2M12 13.3v4.2M15.2 13.3v4.2"/>',
+    h: '<path d="M5.7 7.7h12.6c.8 0 1.4.6 1.5 1.3l.8 10.1a1.9 1.9 0 0 1-1.9 2H5.3a1.9 1.9 0 0 1-1.9-2L4.2 9c.1-.7.7-1.3 1.5-1.3z"/><path class="l" d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9"/>',
+    l: '<path class="l" d="M2.9 5.2v14M21.1 15v4.2"/><path d="M2.9 12.3h18.2v4.3H2.9z"/><circle cx="7.2" cy="9" r="2.3"/><path d="M10.8 7.2h6.9a3.4 3.4 0 0 1 3.4 3.4v.8H10.8z"/>',
+    g: '<rect x="5" y="5.8" width="3.6" height="12.4" rx="1.3"/><rect x="15.4" y="5.8" width="3.6" height="12.4" rx="1.3"/><path class="l w" d="M8 12h8M2.9 9.7v4.6M21.1 9.7v4.6"/>',
+    o: '<path d="M12 2.3a6.9 6.9 0 0 0-6.9 6.9c0 5 6.9 12.6 6.9 12.6s6.9-7.6 6.9-12.6A6.9 6.9 0 0 0 12 2.3z"/><circle class="hole" cx="12" cy="9.2" r="2.6"/>'
   };
-  var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M10 8h6v6"/></svg>';
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -426,26 +457,33 @@
     if (text) n.textContent = text;
     return n;
   }
+  // Someone's own words, in whichever direction their language runs.
+  function own(tag, cls, text) {
+    var n = el(tag, cls, text);
+    n.dir = "auto";
+    return n;
+  }
+  function svg(kind) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[kind] + "</svg>"; } // fixed markup, no link data
   function icon(kind) {
     var span = el("span", "kind");
+    span.innerHTML = svg(kind);
     span.setAttribute("role", "img");
     span.setAttribute("aria-label", KINDS[kind]);
-    span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[kind] + "</svg>"; // fixed markup, no link data
     return span;
   }
-  // Round flags from one file holding all 249 (../assets/flags.js), loaded on every open, so the
+  // Round flags from one file holding all of them (../assets/flags.js), loaded on every open, so the
   // server never learns which countries a list covers. An unknown code gets the emoji in a circle.
   function flag(code, size) {
     var wrap = el("span", "flag");
     wrap.style.width = wrap.style.height = size + "px";
-    var svg = root.AtlasedFlags && root.AtlasedFlags[code.toLowerCase()];
-    if (svg) {
+    var picture = root.AtlasedFlags && root.AtlasedFlags[code.toLowerCase()];
+    if (picture) {
       var img = new Image();
       img.alt = countryName(code);
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(picture);
       wrap.appendChild(img);
     } else {
-      wrap.textContent = flagEmoji(code);
+      wrap.textContent = String.fromCodePoint(0x1F1E6 + code.charCodeAt(0) - 65, 0x1F1E6 + code.charCodeAt(1) - 65);
       wrap.classList.add("emoji");
       wrap.style.fontSize = Math.round(size * 0.72) + "px";
     }
@@ -454,267 +492,216 @@
 
   // ---- Rendering --------------------------------------------------------------------------------
 
-  var waiting = []; // rows whose name Apple has yet to give: [place, link element]
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function list(names) {
+    try { return new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(names); }
+    catch (e) { return names.join(", "); }
+  }
+  // Each city has its own colour, as in the PDF guide: its icons, its buttons, its dots on the map. The
+  // guide gives one city with many places the fifth.
+  function colour(index, data) { return "c" + (data.towns.length === 1 && data.towns[0].places.length > 6 ? 4 : index % 8); }
 
-  function placeRow(place, town, showDay, data) {
+  var rows = []; // every place's row, in the order shown
+
+  function setButton(row, apple) {
+    var link = mapLink(row.place, row.town, apple, ON_APPLE);
+    row.go.href = link.url;
+    row.go.setAttribute("aria-label", "Map: " + (row.name.textContent || KINDS[row.place.kind]) + ", in " + link.app);
+  }
+
+  function placeRow(place, town, index) {
     var li = el("li", "place");
-    li.appendChild(icon(place.kind));
-    var txt = el("div", "txt");
-    var a = el("a", "name");
-    a.href = appleMaps(place, town);
-    if (place.id) {
-      a.textContent = KINDS[place.kind];
-      a.classList.add("pending");
-      waiting.push([place, a]);
-    } else {
-      a.textContent = place.name;
-    }
-    txt.appendChild(a);
-    if (place.tip) txt.appendChild(el("p", "tip", place.tip));
-    if (showDay && place.day !== null) txt.appendChild(el("p", "meta", md(dateOf(place.day, data))));
-    var g = googleMaps(place, town);
-    if (g) {
-      var ga = el("a", "alt", "Google Maps");
-      ga.href = g;
-      txt.appendChild(ga);
-    }
-    li.appendChild(txt);
-    var go = el("span", "go");
-    go.innerHTML = ARROW;
-    li.appendChild(go);
+    var row = { place: place, town: town, index: index, icon: icon(place.kind) };
+    li.appendChild(row.icon);
+    var top = el("div", "top"), title = el("div", "title");
+    row.name = own("p", "name", place.name || KINDS[place.kind]);
+    if (place.id) row.name.classList.add("unnamed");
+    row.address = own("p", "address");
+    row.address.hidden = true;
+    title.appendChild(row.name);
+    title.appendChild(row.address);
+    top.appendChild(title);
+    row.go = el("a", "go", "Map");
+    row.go.rel = "noopener noreferrer";
+    if (NEW_TAB) row.go.target = "_blank";
+    top.appendChild(row.go);
+    var body = el("div", "body");
+    body.appendChild(top);
+    if (place.note) body.appendChild(own("p", "note", place.note));
+    li.appendChild(body);
+    setButton(row, null);
+    rows.push(row);
     return li;
   }
 
-  function placesList(town, data, showDay) {
-    var ul = el("ul", "places");
-    town.places.forEach(function (p) {
-      var dayDiffers = p.day !== null && !(town.a !== null && town.a === town.b && p.day === town.a);
-      ul.appendChild(placeRow(p, town, showDay && dayDiffers, data));
-    });
-    return ul;
+  // As large as fits: "Japan" fills the card, "Liechtenstein" still stays on one line.
+  function fitTitle(h1, text, most) {
+    var longest = text.split(/[\s-]+/).reduce(function (most, word) {
+      var wide = Array.from(word).reduce(function (sum, ch) { return sum + (ch.codePointAt(0) > 0x2e7f ? 1.8 : 1); }, 0);
+      return Math.max(most, wide);
+    }, 1);
+    var size = Math.min(most, text.length > 22 ? 46 : most);
+    h1.style.fontSize = "max(30px, min(" + size + "px, calc((100vw - 48px) / " + (longest * 0.6).toFixed(2) + ")))";
   }
 
   function hero(data) {
-    var box = document.getElementById("hero");
-    var towns = data.towns, places = 0, countries = [], cities = {};
+    var box = document.getElementById("hero"), towns = data.towns, places = 0, countries = [], names = [];
     towns.forEach(function (t) {
       places += t.places.length;
       if (t.cc && countries.indexOf(t.cc) < 0) countries.push(t.cc);
-      if (t.name && !t.connection) cities[t.name + "|" + t.cc] = 1;
+      if (t.name && names.indexOf(t.name + "|" + t.cc) < 0) names.push(t.name + "|" + t.cc);
     });
-    var nCities = Object.keys(cities).length;
-    var title = "", eyebrow = "", when = "", sum = [];
-    var placesWord = places ? plural(places, "place", "places") : "";
-    if (data.scope === "l") {
-      title = "Loved places in " + countryName(data.cc || countries[0]);
-      var years = [];
-      towns.forEach(function (t) { t.months.forEach(function (m) { var y = m.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); }); });
-      when = list(years.sort()); // oldest first, as in each town's months
-      sum = [placesWord, plural(nCities, "city", "cities")];
-      if (data.journeys) sum.push(plural(data.journeys, "journey", "journeys"));
-    } else {
-      var a = null, b = null;
-      towns.forEach(function (t) {
-        if (t.a !== null && (a === null || t.a < a)) a = t.a;
-        if (t.b !== null && (b === null || t.b > b)) b = t.b;
-      });
-      if (data.first !== null && a !== null) when = range(a, b, data, true);
-      if (data.scope === "p") {
-        // One town: its own name, with the trip's title above it when the traveller left it on.
-        title = (towns[0] && towns[0].name) || countryName(countries[0]);
-        eyebrow = data.title && data.title !== title ? "From " + data.title : "";
-        // Every page leads with the number of places: "9 places · 6 days · Taiwan".
-        sum = [placesWord];
-        if (a !== null) sum.push(plural(b - a + 1, "day", "days"));
-        if (countries.length === 1) sum.push(countryName(countries[0]));
-        a = null; // the days are in already
-      } else if (data.scope === "c") {
-        title = countryName(data.cc || countries[0]);
-        eyebrow = data.title && data.title !== title ? "From " + data.title : "";
-        sum = [placesWord, plural(nCities, "city", "cities")];
-      } else {
-        title = data.title || list(countries.map(countryName)) || "A trip";
-        sum = [placesWord, plural(nCities, "city", "cities")];
-      }
-      if (a !== null) sum.push(plural(b - a + 1, "day", "days"));
+    var one = towns.length === 1 && towns[0].name;
+    var title = one || (countries.length === 1 ? countryName(countries[0]) : "Places a friend loved");
+    var sum = plural(places, "place", "places");
+    if (countries.length > 1) sum += countries.length > 4 ? " in " + countries.length + " countries" : " · " + list(countries.map(countryName));
+    else if (one) sum += countries.length ? " · " + countryName(countries[0]) : "";
+    else if (names.length > 1) sum += " in " + names.length + " cities";
+    if (countries.length) {
+      var flags = el("div", "flags");
+      countries.slice(0, 10).forEach(function (c) { flags.appendChild(flag(c, 30)); });
+      box.appendChild(flags);
     }
-    if (data.part) eyebrow = [eyebrow, "Part " + data.part[0] + " of " + data.part[1]].filter(Boolean).join(" · ");
-    if (eyebrow) box.appendChild(el("p", "eyebrow", eyebrow));
-    var h1 = el("h1", "", title);
-    if (countries.length === 1) {
-      // One country: its flag sits beside the title, as on the share picture.
-      var top = el("div", "top");
-      top.appendChild(h1);
-      top.appendChild(flag(countries[0], 40));
-      box.appendChild(top);
-    } else {
-      box.appendChild(h1);
-    }
-    if (when) box.appendChild(el("p", "when", when));
-    sum = sum.filter(Boolean);
-    if (sum.length) box.appendChild(el("p", "sum", sum.join(" · ")));
-    if (countries.length > 1) {
-      var row = el("div", "flags");
-      countries.slice(0, 12).forEach(function (c) { row.appendChild(flag(c, 30)); });
-      box.appendChild(row);
-    }
+    if (countries.length === 1 || one) box.appendChild(el("p", "eyebrow", "Places a friend loved"));
+    var h1 = own("h1", "", title);
+    fitTitle(h1, title, countries.length === 1 || one ? 78 : 54);
+    box.appendChild(h1);
+    box.appendChild(el("p", "sum", sum));
     document.title = title + " · Atlased";
+    return countries.length;
   }
 
-  function renderLoved(data, listBox) {
-    data.towns.forEach(function (t) {
-      var sec = el("section", "town");
-      var head = el("div", "head");
-      head.appendChild(el("h2", "", t.name));
-      if (t.months.length) head.appendChild(el("span", "dates", t.months.map(monthText).join(" · ")));
-      sec.appendChild(head);
-      sec.appendChild(placesList(t, data, false));
-      listBox.appendChild(sec);
-    });
-  }
-
-  function renderTown(data, listBox) {
-    // One town: its places by the day they were visited.
-    var groups = [], byDay = {};
-    data.towns.forEach(function (town) {
-      town.places.forEach(function (p) {
-        var key = p.day === null ? "none" : String(p.day);
-        if (!byDay[key]) { byDay[key] = { day: p.day, town: town, places: [] }; groups.push(byDay[key]); }
-        byDay[key].places.push(p);
+  // Under the map, each city beside its colour. A tap goes to its places.
+  function legend(data, sections) {
+    var nav = document.getElementById("towns");
+    if (data.towns.length < 2 || data.towns.length > 12) return;
+    data.towns.forEach(function (t, i) {
+      var b = el("button", colour(i, data));
+      b.type = "button";
+      b.appendChild(own("span", "", t.name || countryName(t.cc) || "Places"));
+      b.addEventListener("click", function () {
+        var still = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        sections[i].scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+        sections[i].focus({ preventScroll: true });
       });
+      nav.appendChild(b);
     });
-    groups.forEach(function (g) {
-      var sec = el("section", "town");
-      if (g.day !== null && data.first !== null) {
-        var d = dateOf(g.day, data);
-        var head = el("div", "head");
-        head.appendChild(el("h2", "small", WEEKDAYS[d.getUTCDay()] + ", " + md(d)));
-        sec.appendChild(head);
-      }
-      sec.appendChild(placesList({ name: g.town.name, cc: g.town.cc, a: null, b: null, places: g.places }, data, false));
-      listBox.appendChild(sec);
-    });
+    nav.hidden = false;
   }
 
-  function renderTrip(data, listBox) {
-    var ol = el("ol", "trip"), seen = {}, towns = data.towns;
-    towns.forEach(function (t, i) {
-      var li = el("li", "stop");
-      if (t.out) li.classList.add("out");
-      if (t.out && towns[i + 1] && towns[i + 1].out) li.classList.add("joins");
-      if (i === 0) li.classList.add("first");
-      if (i === towns.length - 1) li.classList.add("last");
-      var newCountry = t.cc && !seen[t.cc];
-      if (t.cc) seen[t.cc] = 1;
-      var mark = el("span", "mark");
-      if (newCountry) mark.appendChild(flag(t.cc, t.out ? 20 : 24));
-      else mark.appendChild(el("span", "dot"));
-      li.appendChild(mark);
-      var body = el("div", "body");
-      var head = el("div", "head");
-      var h2 = el("h2", "", t.name || countryName(t.cc));
-      if (newCountry && t.name && towns.length > 1 && data.scope === "t") {
-        h2.appendChild(el("span", "country", ", " + countryName(t.cc)));
+  function render(data) {
+    var box = document.getElementById("list"), several = hero(data) > 1, sections = [];
+    data.towns.forEach(function (t, i) {
+      var section = el("section", "town " + colour(i, data));
+      section.tabIndex = -1;
+      if (data.towns.length > 1) {
+        var h2 = own("h2", "", t.name || countryName(t.cc) || "Places");
+        if (several && t.name && t.cc) h2.appendChild(el("span", "country", ", " + countryName(t.cc)));
+        section.appendChild(h2);
       }
-      head.appendChild(h2);
-      var label = t.out ? "Day out" : t.connection ? "Connection" : "";
-      var when = data.first !== null && t.a !== null ? range(t.a, t.b === null ? t.a : t.b, data, false) : "";
-      var dates = [label, when].filter(Boolean).join(" · ");
-      if (dates) head.appendChild(el("span", "dates", dates));
-      body.appendChild(head);
-      if (t.places.length) body.appendChild(placesList(t, data, true));
-      li.appendChild(body);
-      ol.appendChild(li);
+      var ul = el("ul", "places");
+      ul.setAttribute("role", "list");
+      t.places.forEach(function (p) { ul.appendChild(placeRow(p, t, i)); });
+      section.appendChild(ul);
+      sections.push(section);
+      box.appendChild(section);
     });
-    listBox.appendChild(ol);
+    legend(data, sections);
   }
 
-  // Apple's names into the rows, and the places on an Apple map above them. Typed places with the
-  // traveller's own spot go on the map too. Apple's names are shown only once the Apple map is up
-  // beside them, and they leave with it.
-  var ownPlaces = [], asked = 0;
-  function askApple() {
-    var mapBox = document.getElementById("map"), source = document.getElementById("source");
-    var rows = waiting.slice(), ids = [], own = [], run = ++asked;
-    rows.forEach(function (r) { if (ids.indexOf(r[0].id) < 0) ids.push(r[0].id); });
-    ownPlaces.forEach(function (p) { if (p.at) own.push({ id: null, name: p.name, at: p.at }); });
+  // Apple's names and addresses into the rows, and the places on an Apple map above them. They are
+  // shown only once the Apple map is up beside them, and they leave with it.
+  var asked = 0;
+  function askApple(data) {
+    var box = document.getElementById("map"), source = document.getElementById("source");
+    var mine = rows, ids = [], run = ++asked;
+    mine.forEach(function (r) { if (r.place.id && ids.indexOf(r.place.id) < 0) ids.push(r.place.id); });
 
     // No token, no answer, a refused token or no network: each Apple place keeps its kind, in gray,
-    // and still opens in Apple Maps by its Place ID. There is no map, and nothing is said about it.
+    // and its Map button. There is no map, and nothing is said about it.
     function without() {
       if (run !== asked) return;
       appleBroke = null;
       dropMap();
       source.hidden = true;
-      rows.forEach(function (r) {
-        r[1].textContent = KINDS[r[0].kind];
-        r[1].classList.remove("pending");
-        r[1].classList.add("unnamed");
+      mine.forEach(function (r) {
+        if (!r.place.id) return;
+        r.name.textContent = KINDS[r.place.kind];
+        r.name.classList.add("unnamed");
+        r.address.textContent = "";
+        r.address.hidden = true;
+        var badge = r.icon.querySelector(".badge");
+        if (badge) badge.remove();
+        setButton(r, null);
       });
     }
-    if (!MAPKIT_TOKEN || (!ids.length && !own.length)) { without(); return; }
+    if (!MAPKIT_TOKEN || !ids.length) { without(); return; }
 
+    box.hidden = false; // its place is kept from the start, so the list does not jump when the map comes
     appleBroke = without;
     mapKit().then(function (mk) {
       return lookUp(mk, ids).then(function (found) {
-        if (run !== asked) return;
-        var points = [];
-        ids.forEach(function (id) { if (found[id]) points.push({ id: id, name: found[id].name, at: found[id].at }); });
-        points = points.concat(own);
+        if (run !== asked || !appleBroke) return;
+        var numbered = data.towns.length === 1 && Object.keys(found).length <= 12, points = [];
+        mine.forEach(function (r) {
+          var hit = r.place.id && found[r.place.id];
+          if (!hit) return;
+          r.apple = { name: words(String(hit.name), 200), address: shortAddress(hit, r.town) };
+          points.push({ row: r, name: r.apple.name, at: hit.coordinate, kind: r.place.kind, colour: colour(r.index, data),
+            number: numbered ? points.length + 1 : 0 });
+        });
         if (!points.length) throw new Error("Apple found none of the places");
-        showMap(mk, mapBox, points);
+        showMap(mk, box, points);
         source.hidden = false;
-        rows.forEach(function (r) {
-          var hit = found[r[0].id];
-          r[1].textContent = hit ? hit.name : KINDS[r[0].kind];
-          r[1].classList.remove("pending");
-          if (!hit) r[1].classList.add("unnamed");
+        points.forEach(function (p) {
+          var r = p.row;
+          r.name.textContent = r.apple.name;
+          r.name.classList.remove("unnamed");
+          if (r.apple.address && plain(r.apple.address) !== plain(r.apple.name)) {
+            r.address.textContent = r.apple.address;
+            r.address.hidden = false;
+          }
+          if (p.number) r.icon.appendChild(el("b", "badge", String(p.number)));
+          setButton(r, r.apple);
         });
       });
     }).catch(without);
   }
 
   function showError(kind) {
-    var box = document.getElementById("hero");
-    box.classList.add("error");
-    var words = {
+    var box = document.getElementById("hero"), said = {
       empty: ["This link has no places in it", "Ask your friend to share it again from Atlased."],
-      newer: ["This page can't open this link yet", "Try again later."],
+      newer: ["This page can’t open this link yet", "Try again later."],
       long: ["This link is too long", "Ask your friend to share fewer places in one link."],
       broken: ["This link is incomplete", "Part of it may have been cut off when it was copied. Ask your friend to send it again."]
-    }[kind] || ["This link could not be opened", "Ask your friend to send it again."];
-    box.appendChild(el("h1", "", words[0]));
-    box.appendChild(el("p", "sum", words[1]));
+    }[kind];
+    box.classList.add("error");
+    box.appendChild(el("h1", "", said[0]));
+    box.appendChild(el("p", "sum", said[1]));
+    document.title = said[0] + " · Atlased";
   }
 
   var opens = 0;
   function start() {
-    var listBox = document.getElementById("list"), box = document.getElementById("hero");
-    var hint = document.getElementById("hint"), open = ++opens;
+    var box = document.getElementById("hero"), towns = document.getElementById("towns"), open = ++opens;
     function clear() {
-      listBox.textContent = ""; box.textContent = ""; box.classList.remove("error");
-      asked++; appleBroke = null; dropMap(); hint.hidden = true;
+      document.getElementById("list").textContent = "";
+      box.textContent = ""; box.classList.remove("error");
+      towns.textContent = ""; towns.hidden = true;
+      asked++; appleBroke = null; dropMap(); rows = [];
       document.getElementById("source").hidden = true;
-      waiting = []; ownPlaces = [];
     }
     clear();
     readLink(location.hash).then(function (data) {
       if (open !== opens) return; // a newer link was opened meanwhile
       if (!data.towns.length) throw new LinkError("empty");
-      data.towns.forEach(function (t) { t.places.forEach(function (p) { if (!p.id) ownPlaces.push(p); }); });
-      hero(data);
-      if (data.scope === "l") renderLoved(data, listBox);
-      else if (data.scope === "p") renderTown(data, listBox);
-      else renderTrip(data, listBox);
-      hint.hidden = !listBox.querySelector(".place");
-      document.documentElement.classList.add("ready");
-      askApple();
+      render(data);
+      askApple(data);
     }).catch(function (e) {
       if (open !== opens) return;
       clear();
       showError(e instanceof LinkError ? e.kind : "broken");
-      document.documentElement.classList.add("ready");
-    });
+    }).then(function () { document.documentElement.classList.add("ready"); });
   }
 
   window.addEventListener("hashchange", start);

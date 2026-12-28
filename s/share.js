@@ -23,6 +23,7 @@
   var MAPKIT_TOKEN = "eyJraWQiOiJERFRENzNUR1VaIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJGNDhCTDQ4OFdZIiwiaWF0IjoxNzk2MDgzNjc3LCJvcmlnaW4iOiJnZXRhdGxhc2VkLmNvbSIsInNjb3BlIjoibWFwa2l0X2pzIn0.jzwbjG1jzdsvjdOuLIqcm_EbKhJN2tzz977HT0hGrxqvDMtPUOWRl87kKW2vMbeeEzEhepgHeRf-bJ1H_np2zg";
   var APPLE_WAIT = 12000;   // milliseconds to wait for Apple's script, and then for its answers
   var APPLE_FIRST = 1500;   // after this the answers that came are shown, and late ones join them
+  var APPLE_SLOT = 2000;    // after this a silent lookup no longer keeps the next place waiting
 
   // ---- Decoding -------------------------------------------------------------------------------
 
@@ -376,7 +377,8 @@
   root.addEventListener("online", function () { if (askAgain) askAgain(); });
 
   // One PlaceLookup.getPlace call for each Place ID, a few at a time. Each answer is handed on as it
-  // comes. A place Apple can't find keeps its kind. The end is every answer, or APPLE_WAIT.
+  // comes, however late. One that is silent for APPLE_SLOT gives its turn to the next place. A place
+  // Apple can't find keeps its kind. The end is every answer, or APPLE_WAIT.
   function lookUp(mk, ids, onPlace) {
     return new Promise(function (resolve) {
       var lookup = new mk.PlaceLookup(), next = 0, open = ids.length, over = false;
@@ -384,12 +386,19 @@
       var timer = setTimeout(finish, APPLE_WAIT);
       function ask() {
         if (over || next >= ids.length) return;
-        var id = ids[next++], answered = false;
+        var id = ids[next++], answered = false, passed = false, patience = setTimeout(pass, APPLE_SLOT);
+        function pass() {
+          if (passed) return;
+          passed = true;
+          clearTimeout(patience);
+          ask();
+        }
         function done(error, place) {
           if (answered) return;
           answered = true;
-          if (!over && !error && place && place.name && place.coordinate) onPlace(id, place);
-          if (--open === 0) finish(); else ask();
+          if (!error && place && place.name && place.coordinate) onPlace(id, place);
+          if (--open === 0) finish();
+          pass();
         }
         try { lookup.getPlace(id, done); } catch (e) { done(e); }
       }
@@ -719,7 +728,7 @@
     function ask() {
       if (run !== asked) return;
       if (asking) { again = true; return; }
-      var ids = [], turn = ++round;
+      var ids = [], turn;
       mine.forEach(function (r) { if (!found[r.place.id] && ids.indexOf(r.place.id) < 0) ids.push(r.place.id); });
       if (!ids.length) return;
       function live() { return run === asked && turn === round; }
@@ -760,6 +769,7 @@
     }
 
     // MapKit JS renews its key now and then, and says so when it can't. A lost network takes nothing
+      turn = ++round;
     // away from what is already here. A refusal does: Apple's names stay only while Apple allows it.
     function broke(status) {
       var refused = status === "Unauthorized" || status === "Too Many Requests";

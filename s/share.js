@@ -29,6 +29,7 @@
 
   function fromBase64url(text) {
     var s = text.replace(/-/g, "+").replace(/_/g, "/");
+    if (s.length % 4 === 1) s = s.slice(0, -1); // no data has this length: the last letter came from outside the link
     while (s.length % 4) s += "=";
     var bin;
     try { bin = (root.atob ? root.atob(s) : Buffer.from(s, "base64").toString("binary")); }
@@ -161,7 +162,12 @@
             return pump();
           });
         };
-        return pump().catch(function (e) { throw e instanceof LinkError ? e : new LinkError("broken"); });
+        // It refuses a link with a letter too many at its end. The page's own reader stops where the
+        // list ends, within the same size.
+        return pump().catch(function (e) {
+          if (e instanceof LinkError) throw e;
+          return inflateRawSmall(bytes);
+        });
       }
     }
     return Promise.resolve().then(function () { return inflateRawSmall(bytes); });
@@ -172,7 +178,8 @@
     if (text.length > MAX_LINK) return Promise.reject(new LinkError("long"));
     try { text = decodeURIComponent(text); } catch (e) { /* keep it as it came */ }
     if (!text) return Promise.reject(new LinkError("empty"));
-    // Trailing junk that a chat app may glue on is ignored: the data is only these characters.
+    // Trailing junk that a chat app may glue on is ignored: the data is only these characters, and
+    // it says itself where it ends, so a "_" or a word stuck to it does no harm either.
     var m = /^(\d{1,3})\.([A-Za-z0-9_-]+)/.exec(text);
     if (!m) return Promise.reject(new LinkError("broken"));
     var version = +m[1];

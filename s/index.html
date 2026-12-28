@@ -65,6 +65,8 @@
     .hero { min-height: 180px; padding-top: 18px; }
     .hero .flags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .hero .eyebrow { font-size: 17px; font-weight: 500; opacity: .9; }
+    /* Arabic and Hebrew read from the right, and still start at the left, like all the rest of the page. */
+    .hero h1, .town h2, .body { text-align: left; }
     .hero h1 { margin: 4px 0 8px -.03em; font-size: 54px; font-weight: 850; line-height: 1; letter-spacing: -.045em; text-wrap: balance; overflow-wrap: anywhere; }
     .hero .sum { font-size: 17px; opacity: .9; text-wrap: balance; }
     .hero.error h1 { font-size: 40px; letter-spacing: -.035em; margin-bottom: 12px; }
@@ -103,8 +105,7 @@
     .kind .cut, .pin .cut { stroke: var(--c); }
     .kind .hole, .pin .hole { fill: var(--c); }
     .badge { position: absolute; right: -7px; bottom: -6px; min-width: 18px; height: 18px; padding: 0 2px; border-radius: 9px; border: 1.5px solid var(--c); background: #fff; color: #191D24; font: 800 11px/15px "Albert Sans", sans-serif; text-align: center; }
-    /* Arabic and Hebrew read from the right, and still start beside their icon. */
-    .body { flex: 1; min-width: 0; text-align: left; }
+    .body { flex: 1; min-width: 0; }
     .top { display: flex; align-items: center; gap: 12px; min-height: 40px; }
     .title { flex: 1; min-width: 0; }
     .name { font-size: 20px; font-weight: 800; line-height: 1.16; letter-spacing: -.02em; overflow-wrap: anywhere; }

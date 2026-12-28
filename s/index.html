@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shared places · Atlased</title>
+  <meta name="description" content="Places a friend shared from Atlased. Tap one to open it in Apple Maps.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FBF7F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#060D1A" media="(prefers-color-scheme: dark)">
+  <meta property="og:site_name" content="Atlased">
+  <meta property="og:title" content="Places shared from Atlased">
+  <meta property="og:description" content="Tap a place to open it in Apple Maps.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://getatlased.com/s/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A list of places shared from Atlased">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <style>
+    @font-face { font-family: "DM Sans"; font-weight: 400; font-display: swap; src: url("../assets/fonts/dm-sans-400.ttf") format("truetype"); }
+    @font-face { font-family: "DM Sans"; font-weight: 500; font-display: swap; src: url("../assets/fonts/dm-sans-500.ttf") format("truetype"); }
+    @font-face { font-family: "DM Sans"; font-weight: 600; font-display: swap; src: url("../assets/fonts/dm-sans-600.ttf") format("truetype"); }
+    @font-face { font-family: "DM Sans"; font-weight: 700; font-display: swap; src: url("../assets/fonts/dm-sans-700.ttf") format("truetype"); }
+
+    /* The site's tokens (site.css), plus a dark set for this page only. */
+    :root {
+      --bg: #FBF7F1; --bg-2: #F3EDE3; --card: #FFFFFF; --press: #F4F1EC;
+      --ink: #0E1B2E; --ink-soft: #4A5870; --ink-faint: #7D8BA0;
+      --line: rgba(14, 27, 46, .09); --rail: rgba(14, 27, 46, .17); --dot: #0E1B2E;
+      --link: #1E6FDB; --link-bg: rgba(30, 111, 219, .09);
+      --nav: rgba(251, 247, 241, .88);
+      --shadow: 0 1px 2px rgba(14, 27, 46, .04), 0 14px 30px -22px rgba(14, 27, 46, .35);
+      --hero-edge: transparent;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #060D1A; --bg-2: #0A1424; --card: #0F1B2E; --press: #15233A;
+        --ink: #F6F8FB; --ink-soft: #A7B4C7; --ink-faint: #75849B;
+        --line: rgba(228, 236, 245, .08); --rail: rgba(228, 236, 245, .24); --dot: #F6F8FB;
+        --link: #5AA2FF; --link-bg: rgba(90, 162, 255, .14);
+        --nav: rgba(6, 13, 26, .82);
+        --shadow: 0 0 0 1px rgba(228, 236, 245, .06);
+        --hero-edge: rgba(228, 236, 245, .08);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font: 400 17px/1.5 "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    /* The page's own pictures only. Apple's map draws its own and is left alone. */
+    .brand img, .made-by img, .flag img { display: block; max-width: 100%; }
+    .wrap { width: min(640px, 100% - 40px); margin-inline: auto; }
+
+    /* Bar: the site's brand, as on the document pages. */
+    .nav { position: sticky; top: 0; z-index: 10; background: var(--nav);
+      backdrop-filter: saturate(160%) blur(16px); -webkit-backdrop-filter: saturate(160%) blur(16px);
+      box-shadow: 0 1px 0 var(--line); padding-top: env(safe-area-inset-top); }
+    .nav .wrap { display: flex; align-items: center; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
+    .brand img { width: 28px; height: 28px; }
+
+    /* The list's card, in the colours of the share picture. */
+    .hero .eyebrow { margin: 0 0 8px; font-size: 14px; font-weight: 600; letter-spacing: .01em; color: rgba(246, 248, 251, .7); }
+    .hero { margin-top: 18px; padding: 24px 22px 22px; border-radius: 24px; color: #F6F8FB;
+      background: linear-gradient(160deg, #15305A, #0A1730); box-shadow: 0 0 0 1px var(--hero-edge), 0 24px 50px -30px rgba(10, 23, 48, .8); }
+    .hero h1 { margin: 0; font-size: clamp(32px, 9vw, 44px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; text-wrap: balance; }
+    .hero .when { margin: 10px 0 0; font-size: 18px; font-weight: 600; color: rgba(246, 248, 251, .92); }
+    .hero .sum { margin: 3px 0 0; font-size: 15px; color: rgba(246, 248, 251, .62); }
+    .hero.error h1 { font-size: 28px; }
+    .hero.error .sum { margin-top: 10px; font-size: 16px; color: rgba(246, 248, 251, .8); }
+    html:not(.ready) .hero { min-height: 150px; }
+    .hero .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .hero .top .flag { margin-top: 2px; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .5); }
+    .flags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .flag { display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; line-height: 1; }
+    .flag img { width: 100%; height: 100%; }
+    .flag.emoji { font-size: 22px; background: rgba(255, 255, 255, .1); }
+
+    /* The Apple map: MapKit JS on getatlased.com, shown only when Apple answers. Apple's logo and
+       Legal link are drawn by MapKit JS and stay. */
+    .map { position: relative; height: 200px; margin-top: 14px; border-radius: 18px; overflow: hidden; background: var(--bg-2); box-shadow: var(--shadow); }
+    /* One orange dot per place. MapKit JS puts the place at the middle of the box's bottom edge, so
+       the dot hangs half below it and sits centred on the place. */
+    .pin-box { position: relative; display: block; width: 20px; height: 20px; cursor: pointer; }
+    .pin { position: absolute; left: 0; top: 10px; width: 20px; height: 20px; border-radius: 50%; background: #FF6A2A; border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+
+    .hint { display: flex; align-items: center; gap: 8px; margin: 18px 4px 0; font-size: 14.5px; color: var(--ink-soft); }
+    .hint svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Towns and their places */
+    .town { margin-top: 26px; }
+    .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; }
+    .head h2 { margin: 0; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; min-width: 0; }
+    .head h2.small { font-size: 17px; letter-spacing: -0.01em; }
+    .head .country { font-weight: 500; color: var(--ink-faint); }
+    .head .dates { flex: none; font-size: 14px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .places { list-style: none; margin: 10px 0 0; padding: 0; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+    /* The whole row opens Apple Maps. A small gray arrow at the right edge says so. */
+    .place { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 13px 12px 13px 14px; }
+    .place + .place::before { content: ""; position: absolute; top: 0; left: 48px; right: 0; height: 1px; background: var(--line); }
+    .place:active { background: var(--press); }
+    .kind { flex: none; width: 22px; height: 22px; color: var(--ink-faint); }
+    .kind svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .txt { flex: 1; min-width: 0; }
+    .name { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+    .name.pending, .name.unnamed { color: var(--ink-faint); font-weight: 500; }
+    .name::after { content: ""; position: absolute; inset: 0; }
+    .name:focus-visible { outline: none; }
+    .place:has(.name:focus-visible) { box-shadow: inset 0 0 0 2px var(--link); }
+    .tip { margin: 3px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink-soft); }
+    .meta { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+    .alt { position: relative; z-index: 1; display: inline-block; margin-top: 4px; padding: 2px 0; font-size: 14.5px; font-weight: 600; color: var(--link); }
+    .go { flex: none; align-self: center; width: 18px; height: 18px; color: var(--ink-faint); }
+    .go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* A trip: the trip's line, a dot or flag for each stop, days out set in on a short line of their own. */
+    .trip { list-style: none; margin: 22px 0 0; padding: 0; }
+    .stop { position: relative; padding: 0 0 26px 34px; }
+    .stop::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: var(--rail); }
+    .stop.first::before { top: 16px; }
+    .stop.last { padding-bottom: 0; }
+    .stop.last::before { bottom: auto; height: 16px; }
+    .stop.first.last::before { display: none; }
+    .stop .mark { position: absolute; left: 0; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; }
+    .stop .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 4px var(--bg); }
+    .stop .flag { box-shadow: 0 0 0 3px var(--bg); }
+    .stop .head { min-height: 32px; align-items: center; padding: 0; }
+    .stop.out { padding-left: 52px; }
+    .stop.out .mark { left: 22px; }
+    .stop.out .dot { width: 8px; height: 8px; box-shadow: 0 0 0 3px var(--bg); }
+    .stop.out.joins::after { content: ""; position: absolute; left: 33px; top: 16px; bottom: -16px; width: 2px; background: var(--rail); }
+    .stop .places { margin-top: 8px; }
+
+    /* Made with Atlased */
+    .made { margin-top: 44px; padding: 28px 20px 26px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow); text-align: center; }
+    .made-by { display: inline-flex; align-items: center; gap: 9px; margin: 0; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+    .made-by img { width: 26px; height: 26px; }
+    .made-sub { margin: 8px auto 0; max-width: 24em; font-size: 15px; color: var(--ink-soft); }
+    /* The site's App Store badge. At launch this becomes Apple's official badge artwork. */
+    .store { display: inline-flex; align-items: center; gap: 10px; height: 52px; margin-top: 18px; padding: 0 18px 0 13px; border-radius: 11px;
+      background: #000; color: #fff; line-height: 1; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      box-shadow: 0 0 0 1px rgba(166, 166, 166, var(--badge-edge, 0)); }
+    @media (prefers-color-scheme: dark) { .store { --badge-edge: .55; } }
+    .store svg { width: 23px; height: 29px; flex: none; margin-top: -2px; }
+    .store span { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+    .store small { font-size: 11.5px; font-weight: 500; letter-spacing: .01em; }
+    .store b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .priv { margin: 20px 8px 0; font-size: 14px; color: var(--ink-soft); text-align: center; text-wrap: balance; }
+    .priv svg { display: inline-block; vertical-align: -2px; margin-right: 6px; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* The site's footer, as on the document pages. */
+    footer { margin-top: 44px; padding: 40px 0 calc(48px + env(safe-area-inset-bottom)); background: var(--bg-2); font-size: 14px; color: var(--ink-soft); }
+    footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+    footer .brand { color: var(--ink); }
+    footer a:hover { color: var(--ink); }
+    noscript p { margin: 18px 4px 0; color: var(--ink-soft); }
+    .priv span { display: block; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="../"><img src="../assets/img/mark.png" alt="">Atlased</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" id="hero" aria-live="polite"></section>
+    <noscript><style>.hero, .map, .hint { display: none !important; }</style><p>This list opens with JavaScript. Turn it on to see the places.</p></noscript>
+    <div class="map" id="map" hidden></div>
+    <p class="hint" id="hint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>Tap a place to open it in Apple Maps.</p>
+    <div id="list"></div>
+
+    <section class="made">
+      <p class="made-by"><img src="../assets/img/mark.png" alt="">Made with Atlased</p>
+      <p class="made-sub">Atlased finds your trips in your photos and keeps them in one journal.</p>
+      <a class="store" href="https://apps.apple.com/app/id6831164710" aria-label="Download Atlased on the App Store">
+        <svg viewBox="4.35 3.3 14.1 18.45" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.86-.76-1.47.02-2.83.86-3.59 2.17-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.3-.88-2.3-3.5zM14.2 6.17c.6-.73 1.01-1.75.9-2.77-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.69.97.07 1.96-.49 2.56-1.23z"/></svg>
+        <span><small>Download on the</small><b>App Store</b></span>
+      </a>
+    </section>
+    <p class="priv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>This list travels inside the link. Nothing is stored on our side.<span id="source" hidden>Place names and the map come from Apple Maps.</span></p>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../"><img src="../assets/img/mark.png" alt="">Atlased</a>
+      <nav>
+        <a href="../privacy/">Privacy</a>
+        <a href="../support/">Support</a>
+        <a href="../credits/">Photo credits</a>
+        <a href="https://www.instagram.com/getatlased/" rel="noopener">Instagram</a>
+        <a href="https://www.tiktok.com/@getatlased" rel="noopener">TikTok</a>
+        <a href="mailto:getatlased@gmail.com">getatlased@gmail.com</a>
+      </nav>
+      <span>© 2026 Behzad Zahiri</span>
+    </div>
+  </footer>
+  <script src="../assets/flags.js"></script>
+  <script src="share.js"></script>
+</body>
+</html>

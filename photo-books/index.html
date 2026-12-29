@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hardcover photo books · Coming soon to Atlased</title>
-  <meta name="description" content="Atlased hardcover photo books are coming soon. Compare editions from $39.99 USD, estimate your price and request a quote for U.S. delivery.">
+  <meta name="description" content="Portrait and square hardcover photo books are coming soon to Atlased. Compare editions from $39.99 USD and request a quote for U.S. delivery.">
   <link rel="canonical" href="https://getatlased.com/photo-books/">
   <meta name="theme-color" content="#FBF7F1">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://getatlased.com/photo-books/">
   <meta property="og:title" content="Atlased photo books · Coming soon">
-  <meta property="og:description" content="U.S. orders will open by invitation. Compare A4 hardcovers from $39.99 and estimate the price of your book.">
+  <meta property="og:description" content="U.S. orders will open by invitation. Compare A4 portrait and square hardcovers from $39.99 and estimate the price of your book.">
   <meta property="og:image" content="https://getatlased.com/assets/photos/japan.jpg?v=2">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="stylesheet" href="../assets/site.css?v=94">
-  <link rel="stylesheet" href="../assets/books.css?v=3">
-  <script src="../assets/books.js?v=1" defer></script>
+  <link rel="stylesheet" href="../assets/books.css?v=4">
+  <script src="../assets/books.js?v=2" defer></script>
 </head>
 <body class="doc-page books-page">
   <header class="nav">
@@ -39,11 +39,11 @@
             <span class="books-soon">Coming soon</span>
           </div>
           <h1>Your trip,<br><span class="serif">in print.</span></h1>
-          <p class="books-lead">We’ll print the photos from your journey in a personalized A4 hardcover and deliver it to your door.</p>
+          <p class="books-lead">Choose a portrait or square hardcover for your travel photos. We’ll print your book and deliver it to your door.</p>
           <a class="books-cta" href="#pricing">See prices from $39.99 <span aria-hidden="true">↓</span></a>
-          <p class="books-status">U.S. orders will open by invitation. <a href="#quote">Request a quote</a>.</p>
+          <p class="books-status">U.S. orders will open by invitation. <a href="#pricing">Request a quote</a>.</p>
         </div>
-        <div class="book-pair" role="img" aria-label="Sample Atlased hardcover books with photographs of Cinque Terre in Italy and Mount Fuji in Japan">
+        <div class="book-pair" role="img" aria-label="A portrait hardcover featuring Cinque Terre in Italy and a square hardcover featuring Mount Fuji in Japan">
           <div class="book-cover book-italy" aria-hidden="true">
             <img src="../assets/photos/italy.jpg?v=2" alt="">
             <span>Atlased</span><strong>Italy</strong>
@@ -63,7 +63,7 @@
         <div>
           <span class="eyebrow">Pricing in USD</span>
           <h2>Choose your <span class="serif">edition.</span></h2>
-          <p>Both editions are portrait A4 hardcovers (210 × 297 mm). Each price covers up to 40 pages, before shipping and applicable tax.</p>
+          <p>Choose A4 portrait (210 × 297 mm) or square (210 × 210 mm). The price for each edition is the same in either format and covers up to 40 pages, before shipping and applicable tax.</p>
           <dl class="books-rates">
             <div>
               <dt>Standard <span>Mohawk paper</span></dt>
@@ -79,6 +79,13 @@
         <div>
           <form id="estimate" class="books-estimate" aria-labelledby="estimate-title" hidden>
             <h3 id="estimate-title">Estimate your price</h3>
+            <fieldset>
+              <legend>Book format</legend>
+              <div class="books-options books-formats">
+                <label><input type="radio" name="format" value="Portrait" checked><span>Portrait</span></label>
+                <label><input type="radio" name="format" value="Square"><span>Square</span></label>
+              </div>
+            </fieldset>
             <fieldset>
               <legend>Edition</legend>
               <div class="books-options">
@@ -105,6 +112,7 @@
           </form>
           <div class="books-quote">
             <a id="quote" href="mailto:getatlased@gmail.com?subject=Atlased%20photo%20book%20quote">Request a quote by email <span aria-hidden="true">↗</span></a>
+            <noscript><p class="books-note">Tell us the format, edition, page count and number of copies you’d like.</p></noscript>
             <p class="books-note">Include your U.S. ZIP code. Please leave out photos and payment details.</p>
           </div>
         </div>
@@ -121,7 +129,7 @@
           <span class="eyebrow">How it works</span>
           <h2>From phone <span class="serif">to page.</span></h2>
           <ol>
-            <li><strong>Make it yours</strong>Pick a journey in Atlased for iPhone. Choose the cities and photos to include, adjust the layouts and preview every spread.</li>
+            <li><strong>Make it yours</strong>Pick a journey in Atlased for iPhone. Choose Portrait or Square, select your photos and preview every spread.</li>
             <li><strong>Review your order</strong>When the U.S. pilot opens, invited customers can select an edition and up to five copies. Enter a delivery address to see shipping, applicable tax and the full total before paying.</li>
             <li><strong>Pay once in Atlased</strong>Pay by card or Apple Pay on supported devices through Stripe. After payment, our printing partner Peecho prints, binds and ships your book.</li>
           </ol>
@@ -137,6 +145,10 @@
           <details>
             <summary>Where can I order and ship a book?</summary>
             <p>Ordering isn’t open yet. The initial release will be by invitation in the Atlased iPhone app, for U.S. delivery only. Shipping costs depend on the destination and order. For delivery timing, please include your ZIP code when requesting a quote.</p>
+          </details>
+          <details>
+            <summary>How will I know when my book ships?</summary>
+            <p>Atlased will email you a confirmation after payment and a shipping update when your book is on its way. We’ll include tracking details when the carrier provides them.</p>
           </details>
           <details>
             <summary>How can I change or cancel an order?</summary>

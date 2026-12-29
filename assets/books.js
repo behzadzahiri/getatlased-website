@@ -1,4 +1,4 @@
-// Mirror the in-app price schedule. All arithmetic is in US cents.
+// Both formats use the same edition prices. All arithmetic is in US cents.
 const estimate = document.getElementById("estimate");
 const rates = {
   Standard: { base: 3999, extra: 40 },
@@ -7,7 +7,7 @@ const rates = {
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 function updateEstimate() {
-  const { edition, pages, copies } = estimate.elements;
+  const { format, edition, pages, copies } = estimate.elements;
   const rate = rates[edition.value];
   const unit = rate.base + Math.max(0, pages.valueAsNumber - 40) * rate.extra;
   document.getElementById("page-count").textContent = pages.value;
@@ -16,6 +16,7 @@ function updateEstimate() {
   const body = [
     "Please send me a quote for an Atlased photo book.",
     "",
+    "Format: " + format.value,
     "Edition: " + edition.value,
     "Pages per book: " + pages.value,
     "Copies: " + copies.value,

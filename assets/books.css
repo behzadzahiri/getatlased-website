@@ -13,6 +13,14 @@
 }
 .books-page .books-intro { padding-top: clamp(44px, 6.6vw, 96px); }
 .books-grid .eyebrow { color: #a53b11; }
+.books-label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.books-soon {
+  display: inline-block; border-radius: 999px; padding: 5px 11px;
+  background: #ffe1c7; color: #84310e; white-space: nowrap;
+  font-size: 13px; line-height: 1.25; font-weight: 700;
+}
+.nav .books-link { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.nav .books-soon { font-size: 11px; padding: 3px 8px; background: #ffcf91; color: #542303; }
 .books-grid h1 {
   font-size: clamp(72px, 8.1vw, 114px); line-height: .96;
   margin: 24px 0; text-shadow: none;
@@ -132,6 +140,7 @@
 
 @media (max-width: 800px) {
   .books-grid { grid-template-columns: 1fr; max-width: 560px; gap: 46px; }
+  .books-label { justify-content: center; }
   .books-intro { text-align: center; background: radial-gradient(ellipse at 55% 80%, #e9dfcf, transparent 49%), var(--paper); }
   .books-intro .books-lead { margin: 20px auto 24px; }
   .book-pair { width: 90%; max-width: 395px; }
@@ -141,11 +150,19 @@
   .books-spread { max-width: 420px; margin-bottom: 8px; }
   .books-help .faq summary { font-size: 17px; }
 }
+@media (min-width: 761px) and (max-width: 840px) {
+  .nav .nav-links { gap: 16px; }
+}
 @media (max-width: 760px) {
   .nav .nav-links a.books-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
   .nav .nav-links { gap: 16px; }
 }
+@media (max-width: 520px) {
+  .nav .books-link { flex-direction: column; justify-content: center; gap: 1px; }
+}
 @media (max-width: 380px) {
+  .books-label .eyebrow { font-size: 12px; letter-spacing: .1em; }
+  .books-label .eyebrow::before { display: none; }
   .nav .nav-links { gap: 10px; }
   .nav .nav-links a.books-link { font-size: 13px; }
   .nav .brand { font-size: 17px; gap: 6px; }
